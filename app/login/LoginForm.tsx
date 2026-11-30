@@ -126,13 +126,13 @@ export function LoginForm() {
         <input
           type="checkbox"
           name="lembrar"
-          defaultChecked={false}
+          defaultChecked
           className="mt-0.5 h-4 w-4 rounded border-slate-300 text-conecta-accent focus:ring-conecta-accent/40 accent-[#E8621A]"
         />
         <span className="leading-snug">
-          Lembrar acesso neste dispositivo
+          Manter conectado neste dispositivo
           <span className="block text-[11px] text-conecta-muted/80 mt-0.5">
-            Se desmarcado, a senha será pedida novamente ao fechar o navegador.
+            A senha só é pedida de novo depois de 5 dias. Em computador compartilhado, desmarque: a senha será pedida ao fechar o navegador.
           </span>
         </span>
       </label>

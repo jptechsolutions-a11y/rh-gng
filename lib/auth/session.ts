@@ -9,7 +9,8 @@ import { db, schema } from '@/db/client';
 import { SESSION_COOKIE } from './constants';
 export { SESSION_COOKIE };
 const TTL_HOURS = 8;             // sessão padrão (cookie de sessão — apagado ao fechar o navegador)
-const TTL_HOURS_LEMBRAR = 24 * 30; // 30 dias quando "Lembrar senha" marcado
+const TTL_DIAS_LEMBRAR = 5;          // a senha só é pedida de novo depois de 5 dias (marcado por padrão no login)
+const TTL_HOURS_LEMBRAR = 24 * TTL_DIAS_LEMBRAR;
 
 export type FilialSession = { perfil: 'filial'; token: string; filialId: string; filialCodigo: string; filialNome: string };
 export type AdminSession  = { perfil: 'admin';  token: string; adminId: string; usuario: string; nome: string | null };

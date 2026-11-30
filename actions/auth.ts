@@ -8,6 +8,7 @@ import { verifyPassword } from '@/lib/auth/password';
 import { createSession, destroySession } from '@/lib/auth/session';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
 import { loginSchema } from '@/lib/validators';
+import { destinoSeguro } from '@/lib/auth/destino';
 
 export type LoginState = { erro?: string } | undefined;
 
@@ -32,6 +33,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   const { usuario, senha } = parsed.data;
   const lembrar = formData.get('lembrar') === 'on' || formData.get('lembrar') === 'true';
+  // Link direto (ex.: /uniformes/solicitar): depois de entrar, volta para onde a pessoa queria ir.
+  const destino = destinoSeguro(formData.get('next')?.toString());
 
   if (usuario && usuario.length > 0) {
     // 1) Tenta admin.
@@ -43,7 +46,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
         usuario: `admin:${adm.usuario}`, acao: 'login', ip,
         userAgent: h.get('user-agent') ?? null,
       });
-      redirect('/inicio');
+      redirect(destino);
     }
     // 2) Tenta usuário personalizado (visualizador regional/nacional).
     const uaRows = await db.select().from(schema.usuariosAcesso)
@@ -56,7 +59,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
         usuario: `visualizador:${ua.usuario}`, acao: 'login', ip,
         userAgent: h.get('user-agent') ?? null,
       });
-      redirect('/inicio');
+      redirect(destino);
     }
     // Tempo constante quando usuário inexistente.
     if (!adm && !ua) await verifyPassword(DUMMY_HASH, senha);
@@ -80,7 +83,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       usuario: `filial:${f.codigo}`, acao: 'login', ip,
       userAgent: h.get('user-agent') ?? null,
     });
-    redirect('/inicio');
+    redirect(destino);
   }
 
   // Código inexistente: roda 1 verify "dummy" para manter o tempo ~constante.

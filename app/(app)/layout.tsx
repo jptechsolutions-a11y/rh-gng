@@ -8,7 +8,11 @@ import { ConectaLogo } from '@/components/brand/ConectaLogo';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
-  if (!s) redirect('/login');
+  if (!s) {
+    // Guarda o endereço pedido: depois do login a pessoa volta para ele (link direto, ex.: Uniformes).
+    const caminho = (await headers()).get('x-pathname') ?? '';
+    redirect(caminho ? `/login?next=${encodeURIComponent(caminho)}` : '/login');
+  }
 
   // Usuário gestor: só os módulos liberados (qualquer outro caminho volta para o início).
   if (s.perfil === 'visualizador' && s.gestor) {

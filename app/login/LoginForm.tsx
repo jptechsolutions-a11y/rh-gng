@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
 import { Eye, EyeOff, LogIn, AlertCircle, UserCog, Mail, Lock, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -77,9 +78,11 @@ export function LoginForm() {
   const [state, formAction] = useActionState<LoginState, FormData>(loginAction, undefined);
   const [modoAdmin, setModoAdmin] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
+  const next = useSearchParams().get('next') ?? '';
 
   return (
     <form action={formAction} className="space-y-7">
+      <input type="hidden" name="next" value={next} />
       {modoAdmin ? (
         <Field
           id="usuario"

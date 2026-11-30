@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
-import { Eye, EyeOff, LogIn, AlertCircle, UserCog, Mail, Lock, Building2 } from 'lucide-react';
+import { Eye, EyeOff, LogIn, AlertCircle, UserCog, Mail, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { loginAction, type LoginState } from '@/actions/auth';
 
@@ -76,40 +76,27 @@ function Field({
 
 export function LoginForm() {
   const [state, formAction] = useActionState<LoginState, FormData>(loginAction, undefined);
-  const [modoAdmin, setModoAdmin] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const next = useSearchParams().get('next') ?? '';
 
   return (
     <form action={formAction} className="space-y-7">
       <input type="hidden" name="next" value={next} />
-      {modoAdmin ? (
-        <Field
-          id="usuario"
-          name="usuario"
-          type="text"
-          label="Usuário"
-          autoComplete="username"
-          required
-          icon={<UserCog className="h-4 w-4" />}
-        />
-      ) : (
-        <Field
-          id="filial"
-          name="filial"
-          type="text"
-          label="Código da filial"
-          autoComplete="username"
-          required
-          icon={<Building2 className="h-4 w-4" />}
-        />
-      )}
+      <Field
+        id="usuario"
+        name="usuario"
+        type="text"
+        label="Usuário ou código da filial"
+        autoComplete="username"
+        required
+        icon={<UserCog className="h-4 w-4" />}
+      />
 
       <Field
         id="senha"
         name="senha"
         type={showPwd ? 'text' : 'password'}
-        label={modoAdmin ? 'Senha' : 'Senha da filial'}
+        label="Senha"
         autoComplete="current-password"
         required
         icon={showPwd ? <Mail className="h-4 w-4 opacity-0" /> : <Lock className="h-4 w-4" />}
@@ -148,15 +135,6 @@ export function LoginForm() {
       )}
 
       <SubmitButton />
-
-      <button
-        type="button"
-        onClick={() => setModoAdmin((v) => !v)}
-        className="w-full inline-flex items-center justify-center gap-2 text-xs text-conecta-muted hover:text-conecta-primary transition-colors"
-      >
-        <UserCog className="h-3.5 w-3.5" />
-        {modoAdmin ? 'Sou usuário de filial' : 'Sou administrador / usuário interno'}
-      </button>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import 'server-only';
-import { lt, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import { db, schema } from '@/db/client';
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -29,4 +29,27 @@ export async function checkRateLimit(
 
   const c = row?.contagem ?? 1;
   return { ok: c <= max, restantes: Math.max(0, max - c) };
+}
+
+const janelaAtual = (windowMs: number) => new Date(Math.floor(Date.now() / windowMs) * windowMs);
+
+/** Quantas tentativas já foram registradas nesta janela (só lê, não conta). */
+export async function contarTentativas(chave: string, windowMs = WINDOW_MS): Promise<number> {
+  const [row] = await db
+    .select({ c: schema.rateLimits.contagem })
+    .from(schema.rateLimits)
+    .where(and(eq(schema.rateLimits.chave, chave), eq(schema.rateLimits.janelaIni, janelaAtual(windowMs))))
+    .limit(1);
+  return row?.c ?? 0;
+}
+
+/** Registra uma tentativa (use só nas que falharam). */
+export async function registrarTentativa(chave: string, windowMs = WINDOW_MS): Promise<void> {
+  await db
+    .insert(schema.rateLimits)
+    .values({ chave, janelaIni: janelaAtual(windowMs), contagem: 1 })
+    .onConflictDoUpdate({
+      target: [schema.rateLimits.chave, schema.rateLimits.janelaIni],
+      set: { contagem: sql`${schema.rateLimits.contagem} + 1` },
+    });
 }

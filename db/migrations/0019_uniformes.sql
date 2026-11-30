@@ -51,6 +51,15 @@ CREATE TABLE IF NOT EXISTS uniformes_solicitacoes (
   observacao          text
 );
 
+-- Se a tabela já existia numa versão incompleta (criada à mão antes da migration),
+-- completa o que faltar. Em banco novo estes comandos não fazem nada.
+ALTER TABLE uniformes_solicitacoes
+  ADD COLUMN IF NOT EXISTS exige_devolucao boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS devolvido_em    date,
+  ADD COLUMN IF NOT EXISTS devolucao_obs   text,
+  ADD COLUMN IF NOT EXISTS observacao      text;
+ALTER TABLE uniformes_solicitacoes DROP COLUMN IF EXISTS exigir_devolucao_placeholder;
+
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uniformes_status_chk') THEN

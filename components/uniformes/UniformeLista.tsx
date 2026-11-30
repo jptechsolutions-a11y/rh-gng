@@ -4,9 +4,10 @@ import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  AlertTriangle, Check, ChevronDown, ChevronRight, Loader2, PackageCheck, Plus, Search, Shirt, Truck, Undo2, X,
+  AlertTriangle, Check, ChevronDown, ChevronRight, Loader2, PackageCheck, Plus, Shirt, Truck, Undo2, X,
 } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
+import { PainelFiltros } from '@/components/ui/painel-filtros';
 import {
   aprovarUniforme, definirExigeDevolucaoUniforme, entregarUniforme, marcarProntoUniforme,
   recusarUniforme, registrarDevolucaoUniforme, voltarEtapaUniforme,
@@ -245,15 +246,12 @@ function Cartao({ s, admin, aberto, alternar }: { s: SolicitacaoUniforme; admin:
 }
 
 type Dim = 'filial' | 'status' | 'item' | 'solicitante';
-const DIM_LABEL: Record<Dim, string> = { filial: 'Filial', status: 'Situação', item: 'Item', solicitante: 'Solicitante' };
 const valor: Record<Dim, (s: SolicitacaoUniforme) => string> = {
   filial: (s) => s.filial,
   status: (s) => rotuloStatus(s.status),
   item: (s) => s.item,
   solicitante: (s) => s.solicitanteNome,
 };
-const selCls = 'rounded-lg border border-conecta-primary/15 bg-white px-3 py-1.5 text-sm font-display font-semibold text-conecta-primary';
-const labelCls = 'font-display text-[10px] uppercase tracking-[0.22em] text-conecta-muted font-semibold';
 const COR_KPI: Record<StatusUniforme, string> = { solicitado: '#d97706', aprovado: '#0284c7', pronto: '#7c3aed', entregue: '#16a34a', recusado: '#dc2626' };
 
 /** Solicitações de uniforme: filtros no padrão dos outros módulos (seletores, cartões que filtram, etiquetas) e as ações do Gente e Gestão. */
@@ -293,37 +291,16 @@ export function UniformeLista({ solicitacoes, admin }: { solicitacoes: Solicitac
   const alternarAberto = (id: string) =>
     setAbertos((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  const filtrosAtivos = (Object.keys(filtros) as Dim[]).filter((d) => filtros[d]);
   const atrasadas = solicitacoes.filter((s) => estaAtrasado(s)).length;
   const devolucoes = solicitacoes.filter((s) => devolucaoPendente(s) && s.status === 'entregue').length;
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {(['filial', 'status', 'item', 'solicitante'] as const).map((d) => (
-          <label key={d} className="flex items-center gap-2">
-            <span className={labelCls}>{DIM_LABEL[d]}</span>
-            <select value={filtros[d] ?? ''} onChange={(e) => definir(d, e.target.value)} className={`${selCls} min-w-[140px] max-w-full`} aria-label={`Filtrar por ${DIM_LABEL[d].toLowerCase()}`}>
-              <option value="">Todos</option>
-              {(d === 'status' ? STATUS_UNIFORME.map((x) => x.rotulo) : opcoes[d]).map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-          </label>
-        ))}
-        <Link href="/uniformes/solicitar" className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-conecta-accent text-white px-3.5 py-2 text-[11px] font-display font-semibold uppercase tracking-[0.12em] hover:brightness-110">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Link href="/uniformes/solicitar" className="inline-flex items-center gap-1.5 rounded-lg bg-conecta-accent text-white px-3.5 py-2 text-[11px] font-display font-semibold uppercase tracking-[0.12em] hover:brightness-110">
           <Plus className="h-3.5 w-3.5" /> Nova solicitação
         </Link>
       </div>
-
-      {filtrosAtivos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {filtrosAtivos.map((d) => (
-            <button key={d} type="button" onClick={() => definir(d, '')} title="Remover filtro" className="inline-flex items-center gap-1.5 rounded-full bg-conecta-accent/10 border border-conecta-accent/30 text-conecta-accent px-2.5 py-1 text-[11px] font-display font-semibold hover:bg-conecta-accent/20">
-              {DIM_LABEL[d]}: {filtros[d]} <X className="h-3 w-3" />
-            </button>
-          ))}
-          <button type="button" onClick={() => setFiltros({})} className="text-[11px] font-display font-semibold text-conecta-muted hover:text-conecta-accent underline underline-offset-2">Limpar tudo</button>
-        </div>
-      )}
 
       {(atrasadas > 0 || devolucoes > 0) && (
         <div className="flex flex-wrap gap-2 text-[12px]">
@@ -355,10 +332,17 @@ export function UniformeLista({ solicitacoes, admin }: { solicitacoes: Solicitac
       <ConectaCard noPadding>
         <div className="space-y-3 p-4 pb-3 sm:p-5 sm:pb-3">
           <SectionHeader label={`${admin ? 'Solicitações de uniforme' : 'Acompanhar solicitações'} (${lista.length})`} icon={Shirt} />
-          <div className="relative max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-conecta-muted" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou matrícula…" className="w-full rounded-lg border border-conecta-primary/15 py-2 pl-8 pr-3 text-sm" />
-          </div>
+          <PainelFiltros
+            campos={[
+              { id: 'filial', rotulo: 'Filial', valor: filtros.filial ?? '', opcoes: opcoes.filial.map((v) => ({ valor: v })), onChange: (v) => definir('filial', v) },
+              { id: 'status', rotulo: 'Situação', valor: filtros.status ?? '', opcoes: STATUS_UNIFORME.map((x) => ({ valor: x.rotulo })), onChange: (v) => definir('status', v) },
+              { id: 'item', rotulo: 'Item', valor: filtros.item ?? '', opcoes: opcoes.item.map((v) => ({ valor: v })), generoMasculino: true, onChange: (v) => definir('item', v) },
+              { id: 'solicitante', rotulo: 'Solicitante', valor: filtros.solicitante ?? '', opcoes: opcoes.solicitante.map((v) => ({ valor: v })), generoMasculino: true, onChange: (v) => definir('solicitante', v) },
+            ]}
+            busca={busca}
+            onBusca={setBusca}
+            onLimpar={() => { setFiltros({}); setBusca(''); }}
+          />
         </div>
         <ul className="grid grid-cols-1 gap-3 p-4 pt-1 sm:p-5 sm:pt-1">
           {lista.map((s) => (

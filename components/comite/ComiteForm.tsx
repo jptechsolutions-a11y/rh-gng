@@ -101,7 +101,8 @@ export function ComiteForm({ filiais, lancamento }: { filiais: FilialOpcao[]; la
   }
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="space-y-5">
       {!editando && (
         <ConectaCard>
           <SectionHeader label="1. Identificar o colaborador" icon={Search} />
@@ -178,6 +179,16 @@ export function ComiteForm({ filiais, lancamento }: { filiais: FilialOpcao[]; la
         </ConectaCard>
       )}
 
+      {!pessoa && erro && <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 text-rose-900 p-3 text-sm">{erro}</div>}
+    </div>
+
+    <div>
+      {!pessoa && (
+        <ConectaCard>
+          <SectionHeader label="2. Medidas, mês e justificativa" />
+          <p className="mt-3 text-sm text-conecta-muted">Informe a filial e a matrícula e clique em Buscar. Depois preencha aqui as medidas, o mês e a justificativa.</p>
+        </ConectaCard>
+      )}
       {pessoa && (
         <ConectaCard>
           <SectionHeader label={editando ? 'Editar lançamento' : '2. Medidas, mês e justificativa'} />
@@ -234,7 +245,7 @@ export function ComiteForm({ filiais, lancamento }: { filiais: FilialOpcao[]; la
           </div>
         </ConectaCard>
       )}
-      {!pessoa && erro && <div className="rounded-lg bg-rose-50 border border-rose-200 text-rose-900 p-3 text-sm">{erro}</div>}
+    </div>
     </div>
   );
 }

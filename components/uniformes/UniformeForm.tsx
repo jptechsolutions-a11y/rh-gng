@@ -8,7 +8,7 @@ import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
 import { buscarColaboradorUniforme, criarSolicitacaoUniforme } from '@/actions/uniformes';
 import type { FilialOpcao } from '@/lib/comite/tipos';
 import {
-  ITENS_UNIFORME, MOTIVOS_UNIFORME, PRAZO_HORAS, QUANTIDADES_UNIFORME, TAMANHOS_UNIFORME, rotuloStatus,
+  MOTIVOS_UNIFORME, PRAZO_HORAS, QUANTIDADES_UNIFORME, TAMANHOS_UNIFORME, rotuloStatus,
   type ColaboradorUniforme, type SolicitacaoUniforme,
 } from '@/lib/uniformes/tipos';
 
@@ -40,7 +40,7 @@ function Opcao({ ativo, onClick, children }: { ativo: boolean; onClick: () => vo
 }
 
 /** Solicitação de uniforme: a matrícula puxa o colaborador e o resto segue como o antigo formulário. */
-export function UniformeForm({ filiais, solicitante }: { filiais: FilialOpcao[]; solicitante: string }) {
+export function UniformeForm({ filiais, solicitante, itens }: { filiais: FilialOpcao[]; solicitante: string; itens: string[] }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const filialFixa = filiais.length === 1;
@@ -117,11 +117,13 @@ export function UniformeForm({ filiais, solicitante }: { filiais: FilialOpcao[];
   }
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5">
       <div className="rounded-lg border border-conecta-accent/30 bg-conecta-accent/5 px-4 py-3 text-sm text-conecta-primary">
         O prazo para entrega é de <strong>{PRAZO_HORAS} horas</strong> após o envio da solicitação.
       </div>
 
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="space-y-5">
       <ConectaCard>
         <SectionHeader label="1. Identificar o colaborador" icon={Search} />
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
@@ -191,6 +193,15 @@ export function UniformeForm({ filiais, solicitante }: { filiais: FilialOpcao[];
         </ConectaCard>
       )}
 
+      </div>
+
+      <div>
+      {!colab && (
+        <ConectaCard>
+          <SectionHeader label="2. O que precisa" icon={Shirt} />
+          <p className="mt-3 text-sm text-conecta-muted">Informe a filial e a matrícula e clique em Buscar. Depois escolha aqui o item, o tamanho e o motivo.</p>
+        </ConectaCard>
+      )}
       {colab && (
         <ConectaCard>
           <SectionHeader label="2. O que precisa" icon={Shirt} />
@@ -199,10 +210,11 @@ export function UniformeForm({ filiais, solicitante }: { filiais: FilialOpcao[];
               <span className={labelCls}>Qual o item?</span>
               <select value={item} onChange={(e) => setItem(e.target.value)} className={`${inputCls} mt-1`}>
                 <option value="">Selecione…</option>
-                {ITENS_UNIFORME.map((i) => <option key={i} value={i}>{i}</option>)}
+                {itens.map((i) => <option key={i} value={i}>{i}</option>)}
               </select>
             </label>
 
+            <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <span className={labelCls}>Tamanho</span>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -215,6 +227,7 @@ export function UniformeForm({ filiais, solicitante }: { filiais: FilialOpcao[];
               <div className="mt-2 flex flex-wrap gap-2">
                 {QUANTIDADES_UNIFORME.map((q) => <Opcao key={q} ativo={quantidade === q} onClick={() => setQuantidade(q)}>{q}</Opcao>)}
               </div>
+            </div>
             </div>
 
             <div>
@@ -258,6 +271,8 @@ export function UniformeForm({ filiais, solicitante }: { filiais: FilialOpcao[];
           </div>
         </ConectaCard>
       )}
+      </div>
+      </div>
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function AtaEditor({
   const abrirPdf = () => salvar(() => { window.open(`/comite/ata/imprimir?mes=${mes}`, '_blank'); });
 
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="space-y-5">
       <ConectaCard>
         <div className="flex flex-wrap items-center gap-3">
           <SectionHeader label={`Ata do comitê — ${nomeMes(mes)}`} icon={Users} />

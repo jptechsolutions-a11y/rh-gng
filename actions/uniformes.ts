@@ -7,8 +7,9 @@ import { requireSession } from '@/lib/auth/session';
 import { filiaisPermitidas, nomeUsuario } from '@/lib/comite/acesso';
 import { resolverColaborador } from '@/lib/comite/resolver';
 import { emAndamentoPorChapa } from '@/lib/uniformes/buscar';
+import { listarItensUniforme } from '@/lib/uniformes/itens';
 import {
-  ITENS_UNIFORME, MOTIVOS_UNIFORME, QUANTIDADES_UNIFORME, TAMANHOS_UNIFORME, exigeDevolucaoPadrao,
+  MOTIVOS_UNIFORME, QUANTIDADES_UNIFORME, TAMANHOS_UNIFORME, exigeDevolucaoPadrao,
   type ColaboradorUniforme, type MotivoUniforme, type SolicitacaoUniforme,
 } from '@/lib/uniformes/tipos';
 
@@ -52,7 +53,7 @@ export async function buscarColaboradorUniforme(
 export async function criarSolicitacaoUniforme(i: NovaSolicitacaoUniforme): Promise<Res<{ id: string }>> {
   try {
     const s = await requireSession();
-    if (!(ITENS_UNIFORME as readonly string[]).includes(i.item)) return { ok: false, erro: 'escolha o item' };
+    if (!(await listarItensUniforme()).includes(i.item)) return { ok: false, erro: 'escolha o item' };
     if (!(TAMANHOS_UNIFORME as readonly string[]).includes(i.tamanho)) return { ok: false, erro: 'escolha o tamanho' };
     if (!(QUANTIDADES_UNIFORME as readonly number[]).includes(i.quantidade)) return { ok: false, erro: 'quantidade inválida (1 ou 2)' };
     if (!MOTIVOS_UNIFORME.some((m) => m.valor === i.motivo)) return { ok: false, erro: 'escolha o motivo' };

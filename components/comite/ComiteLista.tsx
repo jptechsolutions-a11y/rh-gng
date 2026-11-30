@@ -3,8 +3,9 @@
 import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, ChevronRight, FileText, History, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, History, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
+import { PainelFiltros } from '@/components/ui/painel-filtros';
 import { excluirLancamentoComite } from '@/actions/comite/lancamentos';
 import { BotoesDecisao, PainelDecisao, useDecisaoComite } from '@/components/comite/DecisaoPainel';
 import { HistoricoPedidos } from '@/components/comite/HistoricoPedidos';
@@ -25,14 +26,25 @@ export function ComiteLista({
 }: { lancamentos: ComiteLancamento[]; mes: string; meses: string[]; podeDecidir: boolean; gestores?: GestorOpt[] }) {
   const router = useRouter();
   const [busca, setBusca] = useState('');
+  const [fFilial, setFFilial] = useState('');
+  const [fDecisao, setFDecisao] = useState('');
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const d = useDecisaoComite((id) => setAbertos((prev) => new Set(prev).add(id)));
   const { pendente, iniciar, erro, setErro, decidindo, decidir } = d;
 
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return lancamentos.filter((l) => !q || l.nome.toLowerCase().includes(q) || l.chapa.includes(q) || l.filial.includes(q));
-  }, [lancamentos, busca]);
+    return lancamentos.filter(
+      (l) =>
+        (!q || l.nome.toLowerCase().includes(q) || l.chapa.includes(q) || l.filial.includes(q)) &&
+        (!fFilial || l.filial === fFilial) &&
+        (!fDecisao || (l.decisao ?? 'pendente') === fDecisao),
+    );
+  }, [lancamentos, busca, fFilial, fDecisao]);
+  const filiaisLista = useMemo(
+    () => Array.from(new Set(lancamentos.map((l) => l.filial))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [lancamentos],
+  );
 
   function alternar(id: string) {
     setAbertos((prev) => {
@@ -61,9 +73,6 @@ export function ComiteLista({
         <div className="flex flex-wrap items-center gap-3">
           <SectionHeader label={`Lançamentos de ${nomeMes(mes)} (${lista.length})`} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <select value={mes} onChange={(e) => router.push(`/comite/lancamentos?mes=${e.target.value}`)} className="rounded-lg border border-conecta-primary/15 px-3 py-1.5 text-sm font-semibold text-conecta-primary">
-              {opcoes.map((m) => <option key={m} value={m}>{nomeMes(m)}</option>)}
-            </select>
             {podeDecidir && (
               <Link href={`/comite/ata?mes=${mes}`} className="inline-flex items-center gap-1.5 rounded-lg border border-conecta-primary/15 text-conecta-primary px-3 py-1.5 text-[11px] font-display font-semibold uppercase tracking-[0.12em] hover:bg-slate-50">
                 <FileText className="h-3.5 w-3.5" /> Gerar ata
@@ -74,10 +83,17 @@ export function ComiteLista({
             </Link>
           </div>
         </div>
-        <div className="relative max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-conecta-muted" />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, matrícula ou filial…" className="w-full rounded-lg border border-conecta-primary/15 pl-8 pr-3 py-1.5 text-sm" />
-        </div>
+        <PainelFiltros
+          campos={[
+            { id: 'mes', rotulo: 'Mês', valor: mes, semTodos: true, opcoes: opcoes.map((m) => ({ valor: m, rotulo: nomeMes(m) })), onChange: (v) => router.push(`/comite/lancamentos?mes=${v}`) },
+            { id: 'filial', rotulo: 'Filial', valor: fFilial, opcoes: filiaisLista.map((f) => ({ valor: f })), onChange: setFFilial },
+            { id: 'decisao', rotulo: 'Decisão', valor: fDecisao, opcoes: [{ valor: 'pendente', rotulo: 'Pendente' }, { valor: 'aprovado', rotulo: 'Aprovado' }, { valor: 'nao_aprovado', rotulo: 'Não aprovado' }], onChange: setFDecisao },
+          ]}
+          busca={busca}
+          onBusca={setBusca}
+          placeholderBusca="Buscar por nome, matrícula ou filial"
+          onLimpar={() => { setBusca(''); setFFilial(''); setFDecisao(''); }}
+        />
         {erro && <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 text-rose-900 p-2 text-sm">{erro}</div>}
       </div>
       <div className="overflow-x-auto">
@@ -85,13 +101,13 @@ export function ComiteLista({
           <thead>
             <tr className="text-left text-[10px] font-display uppercase tracking-[0.18em] text-conecta-muted border-y border-conecta-primary/10 bg-slate-50">
               <th className="px-5 py-2">Colaborador</th>
-              <th className="px-3 py-2">Filial</th>
-              <th className="px-3 py-2">Função</th>
-              <th className="px-3 py-2 text-center">Susp.</th>
-              <th className="px-3 py-2 text-center">Adv.</th>
-              <th className="px-3 py-2">Tempo de empresa</th>
+              <th className="px-3 py-2 hidden md:table-cell">Filial</th>
+              <th className="px-3 py-2 hidden md:table-cell">Função</th>
+              <th className="px-3 py-2 text-center hidden lg:table-cell">Susp.</th>
+              <th className="px-3 py-2 text-center hidden lg:table-cell">Adv.</th>
+              <th className="px-3 py-2 hidden lg:table-cell">Tempo de empresa</th>
               <th className="px-3 py-2">Decisão</th>
-              <th className="px-3 py-2">Lançado por</th>
+              <th className="px-3 py-2 hidden xl:table-cell">Lançado por</th>
               <th className="px-3 py-2 text-right">Ações</th>
             </tr>
           </thead>
@@ -109,6 +125,7 @@ export function ComiteLista({
                         <span>
                           <span className="block font-semibold text-conecta-primary">{l.nome}</span>
                           <span className="block text-[11px] text-conecta-muted tabular-nums">{l.chapa}</span>
+                          <span className="block text-[11px] text-conecta-muted md:hidden">Filial {l.filial} · {l.funcao}</span>
                         </span>
                       </button>
                       {l.historico.length > 0 && (
@@ -117,29 +134,31 @@ export function ComiteLista({
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2 tabular-nums">{l.filial}</td>
-                    <td className="px-3 py-2">{l.funcao}</td>
-                    <td className="px-3 py-2 text-center tabular-nums">{l.suspensoes}</td>
-                    <td className="px-3 py-2 text-center tabular-nums">{l.advertencias}</td>
-                    <td className="px-3 py-2">{fmtTempo(l.tempoMeses)}</td>
+                    <td className="px-3 py-2 tabular-nums hidden md:table-cell">{l.filial}</td>
+                    <td className="px-3 py-2 hidden md:table-cell">{l.funcao}</td>
+                    <td className="px-3 py-2 text-center tabular-nums hidden lg:table-cell">{l.suspensoes}</td>
+                    <td className="px-3 py-2 text-center tabular-nums hidden lg:table-cell">{l.advertencias}</td>
+                    <td className="px-3 py-2 hidden lg:table-cell">{fmtTempo(l.tempoMeses)}</td>
                     <td className="px-3 py-2">
                       <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-display font-semibold ${COR_STATUS[status]}`}>
                         {rotuloDecisao(l.decisao)}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-[12px] text-conecta-muted">{l.criadoPor}</td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                    <td className="px-3 py-2 text-[12px] text-conecta-muted hidden xl:table-cell">{l.criadoPor}</td>
+                    <td className="px-3 py-2 text-right">
+                      <div className="flex flex-col items-end gap-1.5 md:flex-row md:flex-wrap md:items-center md:justify-end md:gap-x-3">
                       {podeDecidir && (
-                        <span className="mr-3 inline-flex items-center gap-3">
+                        <span className="flex flex-col items-end gap-1.5 md:flex-row md:items-center md:gap-3">
                           <BotoesDecisao l={l} d={d} />
                         </span>
                       )}
-                      <Link href={`/comite/${l.id}/editar`} className="inline-flex items-center gap-1 text-conecta-primary hover:text-conecta-accent font-semibold mr-3">
+                      <Link href={`/comite/${l.id}/editar`} className="inline-flex items-center gap-1 text-conecta-primary hover:text-conecta-accent font-semibold">
                         <Pencil className="h-3.5 w-3.5" /> Editar
                       </Link>
                       <button type="button" onClick={() => excluir(l)} className="inline-flex items-center gap-1 text-rose-700 hover:underline font-semibold">
                         <Trash2 className="h-3.5 w-3.5" /> Excluir
                       </button>
+                      </div>
                     </td>
                   </tr>
                   {aberto && (

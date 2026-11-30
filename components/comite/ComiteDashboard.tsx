@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Briefcase, Building2, CheckCircle2, Clock, Eye, Gavel, History, Hourglass,
-  Pencil, Repeat, Search, Undo2, UserRound, Users, X, XCircle,
+  Pencil, Repeat, Undo2, UserRound, Users, X, XCircle,
 } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
+import { PainelFiltros } from '@/components/ui/painel-filtros';
 import { VagasRankingBars } from '@/components/vagas/VagasRankingBars';
 import { RoscaCard } from '@/components/comite/RoscaCard';
 import { HistoricoPedidos } from '@/components/comite/HistoricoPedidos';
@@ -17,7 +18,6 @@ import {
 } from '@/lib/comite/tipos';
 
 type Dim = 'filial' | 'funcao' | 'turno' | 'idade' | 'status';
-const DIM_LABEL: Record<Dim, string> = { filial: 'Filial', funcao: 'Função', turno: 'Turno', idade: 'Idade', status: 'Decisão' };
 
 const STATUS = ['Aprovado', 'Não aprovado', 'Aguardando'] as const;
 const statusDe = (l: ComiteLancamento): (typeof STATUS)[number] =>
@@ -67,8 +67,6 @@ function Kpi({
   );
 }
 
-const selectCls = 'rounded-lg border border-conecta-primary/15 bg-white px-3 py-1.5 text-sm font-display font-semibold text-conecta-primary';
-const labelCls = 'font-display text-[10px] uppercase tracking-[0.22em] text-conecta-muted font-semibold';
 
 export function ComiteDashboard({
   lancamentos, mes, meses, anteriorPorFilial, podeDecidir = false, gestores = [],
@@ -150,30 +148,36 @@ export function ComiteDashboard({
     return Array.from(m.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], undefined, { numeric: true }));
   }, [lista]);
 
-  const filtrosAtivos = (Object.keys(filtros) as Dim[]).filter((d) => filtros[d]);
+  const funcoesLista = useMemo(
+    () => Array.from(new Set(lancamentos.map((l) => l.funcao))).sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [lancamentos],
+  );
   const opcoesMes = meses.includes(mes) ? meses : [mes, ...meses];
 
   return (
     <div className="space-y-6">
-      {/* Mês e filial */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <label className="flex items-center gap-2">
-          <span className={labelCls}>Mês de referência</span>
-          <select value={mes} onChange={(e) => router.push(`/comite?mes=${e.target.value}`)} className={`${selectCls} capitalize`}>
-            {opcoesMes.map((m) => <option key={m} value={m}>{nomeMes(m)}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          <span className={labelCls}>Filial</span>
-          <select value={filtros.filial ?? ''} onChange={(e) => definir('filial', e.target.value)} className={`${selectCls} min-w-[170px]`} aria-label="Filtrar por filial">
-            <option value="">Todas as filiais</option>
-            {filiaisLista.map((f) => <option key={f} value={f}>Filial {f}</option>)}
-          </select>
-        </label>
-        <Link href="/comite/lancar" className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-conecta-accent text-white px-3.5 py-2 text-[11px] font-display font-semibold uppercase tracking-[0.12em] hover:brightness-110">
-          Novo lançamento
-        </Link>
-      </div>
+      {/* Filtros (mesmo padrão do módulo Indicadores) */}
+      <ConectaCard>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <SectionHeader label="Comitê de Desligamento" icon={Gavel} />
+          <Link href="/comite/lancar" className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-conecta-accent text-white px-3.5 py-2 text-[11px] font-display font-semibold uppercase tracking-[0.12em] hover:brightness-110">
+            Novo lançamento
+          </Link>
+        </div>
+        <PainelFiltros
+          campos={[
+            { id: 'mes', rotulo: 'Mês', valor: mes, semTodos: true, opcoes: opcoesMes.map((m) => ({ valor: m, rotulo: nomeMes(m) })), onChange: (v) => router.push(`/comite?mes=${v}`) },
+            { id: 'filial', rotulo: 'Filial', valor: filtros.filial ?? '', opcoes: filiaisLista.map((f) => ({ valor: f })), onChange: (v) => definir('filial', v) },
+            { id: 'funcao', rotulo: 'Função', valor: filtros.funcao ?? '', opcoes: funcoesLista.map((f) => ({ valor: f })), onChange: (v) => definir('funcao', v) },
+            { id: 'turno', rotulo: 'Turno', valor: filtros.turno ?? '', generoMasculino: true, opcoes: TURNOS.map((t) => ({ valor: t })), onChange: (v) => definir('turno', v) },
+            { id: 'idade', rotulo: 'Idade', valor: filtros.idade ?? '', opcoes: FAIXAS_IDADE.map((f) => ({ valor: f })), onChange: (v) => definir('idade', v) },
+            { id: 'status', rotulo: 'Decisão', valor: filtros.status ?? '', opcoes: STATUS.map((x) => ({ valor: x })), onChange: (v) => definir('status', v) },
+          ]}
+          busca={busca}
+          onBusca={setBusca}
+          onLimpar={() => { setFiltros({}); setBusca(''); }}
+        />
+      </ConectaCard>
 
       {lancamentos.length === 0 ? (
         <ConectaCard>
@@ -181,17 +185,6 @@ export function ComiteDashboard({
         </ConectaCard>
       ) : (
         <>
-          {filtrosAtivos.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              {filtrosAtivos.map((d) => (
-                <button key={d} type="button" onClick={() => definir(d, '')} className="inline-flex items-center gap-1.5 rounded-full bg-conecta-accent/10 border border-conecta-accent/30 text-conecta-accent px-2.5 py-1 text-[11px] font-display font-semibold hover:bg-conecta-accent/20">
-                  {DIM_LABEL[d]}: {filtros[d]} <X className="h-3 w-3" />
-                </button>
-              ))}
-              <button type="button" onClick={() => setFiltros({})} className="text-[11px] font-display font-semibold text-conecta-muted hover:text-conecta-accent underline underline-offset-2">Limpar tudo</button>
-            </div>
-          )}
-
           {/* Indicadores principais */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
             <Kpi
@@ -222,10 +215,6 @@ export function ComiteDashboard({
           <ConectaCard noPadding>
             <div className="p-5 pb-3 space-y-3">
               <SectionHeader label="Colaboradores por filial — clique no olho para ver os detalhes" icon={Building2} />
-              <div className="relative max-w-sm">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-conecta-muted" />
-                <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou matrícula…" className="w-full rounded-lg border border-conecta-primary/15 pl-8 pr-3 py-1.5 text-sm" />
-              </div>
               {d.erro && <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 text-rose-900 p-2 text-sm">{d.erro}</div>}
             </div>
             <div className="px-5 pb-5 grid grid-cols-1 gap-4">

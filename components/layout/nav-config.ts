@@ -149,6 +149,7 @@ export const IC_NAV_ADMIN_EXTRAS: NavItem[] = [
 export const UNIFORMES_NAV_ADMIN: NavItem[] = [
   { href: '/uniformes',           label: 'Solicitações', icon: Shirt },
   { href: '/uniformes/solicitar', label: 'Solicitar',    icon: Plus },
+  { href: '/uniformes/itens',     label: 'Itens',        icon: ListChecks },
 ];
 export const UNIFORMES_NAV_BASE: NavItem[] = [
   { href: '/uniformes',           label: 'Acompanhar', icon: Shirt },

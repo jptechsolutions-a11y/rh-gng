@@ -177,5 +177,6 @@ export const MEDIDAS_NAV_BASE: NavItem[] = [
 ];
 
 export const ANIVERSARIANTES_NAV: NavItem[] = [
-  { href: '/aniversariantes', label: 'Mural do mês', icon: Cake },
+  { href: '/aniversariantes',        label: 'Mural',                icon: Cake },
+  { href: '/aniversariantes/cartaz', label: 'Cartaz para imprimir', icon: Printer },
 ];

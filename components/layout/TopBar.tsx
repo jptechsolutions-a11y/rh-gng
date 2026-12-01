@@ -13,7 +13,7 @@ export function TopBar({
 }) {
   return (
     <header
-      className="sticky top-0 z-10 bg-white/85 backdrop-blur px-6 py-4 flex items-center justify-between gap-3"
+      className="print:hidden sticky top-0 z-10 bg-white/85 backdrop-blur px-6 py-4 flex items-center justify-between gap-3"
       style={{
         borderBottom: '1px solid rgba(13, 43, 107, 0.08)',
         boxShadow: '0 1px 12px -4px rgba(13, 43, 107, 0.08)',

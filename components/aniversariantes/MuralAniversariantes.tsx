@@ -2,10 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, Cake, Gift, PartyPopper, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { Building2, Cake, Gift, PartyPopper, Printer, Sparkles } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
 import { PainelFiltros } from '@/components/ui/painel-filtros';
-import { MESES, iniciais, nomeCurto, nomeDoMes, type Aniversariante } from '@/lib/aniversariantes/tipos';
+import {
+  DIAS_SEMANA_CURTO, MESES, PERIODOS, iniciais, nomeCurto, nomeDoMes, type Aniversariante, type Periodo,
+} from '@/lib/aniversariantes/tipos';
 
 const CORES = ['#0D2B6B', '#E8621A', '#1D4ED8', '#0F766E', '#7C3AED', '#BE185D'];
 const corDe = (chapa: string) => CORES[chapa.split('').reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length]!;
@@ -51,7 +54,7 @@ function Enfeites() {
   );
 }
 
-function Cartao({ a, hoje, indice }: { a: Aniversariante; hoje: boolean; indice: number }) {
+function Cartao({ a, hoje, indice, quando }: { a: Aniversariante; hoje: boolean; indice: number; quando?: string }) {
   return (
     <li
       className={`anv-card relative flex items-center gap-3 rounded-2xl border bg-white p-3 ${hoje ? 'anv-hoje border-conecta-accent bg-gradient-to-br from-orange-50 to-white' : 'border-conecta-primary/10'}`}
@@ -69,6 +72,7 @@ function Cartao({ a, hoje, indice }: { a: Aniversariante; hoje: boolean; indice:
         <div className="truncate font-display text-[15px] font-extrabold text-conecta-primary" title={a.nome}>{nomeCurto(a.nome)}</div>
         <div className="truncate text-[12px] text-conecta-muted" title={a.funcao}>{a.funcao}</div>
         {a.secao && <div className="truncate text-[11px] text-conecta-muted/80" title={a.secao}>{a.secao}</div>}
+        {quando && <div className="mt-0.5 text-[11px] font-display font-semibold text-conecta-accent">{quando}</div>}
       </div>
       {hoje && (
         <div className="shrink-0 text-center text-conecta-accent">
@@ -82,7 +86,7 @@ function Cartao({ a, hoje, indice }: { a: Aniversariante; hoje: boolean; indice:
 
 /** Mural de aniversariantes do mês, por filial. */
 export function MuralAniversariantes({
-  itens, mes, mesAtual, diaHoje, semData, mostrarSemData,
+  itens, mes, mesAtual, diaHoje, semData, mostrarSemData, periodo, titulo, subtitulo, datas,
 }: {
   itens: Aniversariante[];
   mes: number;
@@ -90,6 +94,11 @@ export function MuralAniversariantes({
   diaHoje: number;
   semData: number;
   mostrarSemData: boolean;
+  periodo: Periodo;
+  titulo: string;
+  subtitulo: string;
+  /** "mês-dia" → data yyyy-mm-dd, só nos períodos hoje/semana/7 dias (para mostrar o dia da semana) */
+  datas: Record<string, string>;
 }) {
   const router = useRouter();
   const [filial, setFilial] = useState('');
@@ -117,9 +126,18 @@ export function MuralAniversariantes({
     return Array.from(m.entries()).sort((a, b) => Number(a[0]) - Number(b[0]));
   }, [visiveis]);
 
-  const ehMesAtual = mes === mesAtual;
-  const doDia = ehMesAtual ? visiveis.filter((i) => i.dia === diaHoje) : [];
-  const proximos = ehMesAtual ? visiveis.filter((i) => i.dia > diaHoje).length : 0;
+  const emMes = periodo === 'mes';
+  const ehHoje = (a: Aniversariante) => a.mes === mesAtual && a.dia === diaHoje;
+  const doDia = visiveis.filter(ehHoje);
+  const proximos = emMes && mes === mesAtual ? visiveis.filter((i) => i.dia > diaHoje).length : 0;
+  // Nos períodos curtos o cartão mostra o dia da semana ("ter · 02/12").
+  const quandoDe = (a: Aniversariante): string | undefined => {
+    const d = datas[`${a.mes}-${a.dia}`];
+    if (emMes || !d) return undefined;
+    const dia = DIAS_SEMANA_CURTO[new Date(`${d}T00:00:00Z`).getUTCDay()];
+    return `${dia} · ${String(a.dia).padStart(2, '0')}/${String(a.mes).padStart(2, '0')}`;
+  };
+  const linkCartaz = `/aniversariantes/cartaz?mes=${emMes ? mes : mesAtual}${filial ? `&filial=${filial}` : ''}`;
 
   return (
     <div className="space-y-5">
@@ -129,21 +147,22 @@ export function MuralAniversariantes({
         <div className="relative z-10 flex flex-wrap items-center gap-4">
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 backdrop-blur"><PartyPopper className="h-8 w-8" /></div>
           <div className="min-w-0">
-            <p className="font-display text-[10px] uppercase tracking-[0.4em] text-orange-200">Mural de aniversariantes</p>
-            <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{nomeDoMes(mes)}</h2>
+            <p className="font-display text-[10px] uppercase tracking-[0.4em] text-orange-200">{emMes ? 'Mural de aniversariantes' : 'Aniversariantes'}</p>
+            <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{titulo}</h2>
+            {!emMes && <p className="mt-0.5 text-sm text-white/85">{subtitulo}</p>}
           </div>
           <div className="ml-auto flex flex-wrap gap-3">
             <div className="rounded-xl bg-white/15 px-4 py-2 text-center backdrop-blur">
               <div className="font-display text-3xl font-extrabold tabular-nums leading-none">{visiveis.length}</div>
               <div className="mt-1 text-[10px] font-display uppercase tracking-[0.16em] text-white/80">{visiveis.length === 1 ? 'aniversariante' : 'aniversariantes'}</div>
             </div>
-            {ehMesAtual && (
+            {(emMes ? mes === mesAtual : periodo !== 'hoje') && (
               <div className="rounded-xl bg-white/15 px-4 py-2 text-center backdrop-blur">
                 <div className="font-display text-3xl font-extrabold tabular-nums leading-none">{doDia.length}</div>
                 <div className="mt-1 text-[10px] font-display uppercase tracking-[0.16em] text-white/80">hoje</div>
               </div>
             )}
-            {ehMesAtual && (
+            {emMes && mes === mesAtual && (
               <div className="rounded-xl bg-white/15 px-4 py-2 text-center backdrop-blur">
                 <div className="font-display text-3xl font-extrabold tabular-nums leading-none">{proximos}</div>
                 <div className="mt-1 text-[10px] font-display uppercase tracking-[0.16em] text-white/80">ainda vêm</div>
@@ -157,7 +176,8 @@ export function MuralAniversariantes({
       <ConectaCard>
         <PainelFiltros
           campos={[
-            { id: 'mes', rotulo: 'Mês', valor: String(mes), semTodos: true, opcoes: MESES.map((n, i) => ({ valor: String(i + 1), rotulo: n })), onChange: (v) => router.push(`/aniversariantes?mes=${v}`) },
+            { id: 'periodo', rotulo: 'Período', valor: periodo, semTodos: true, opcoes: PERIODOS.map((p) => ({ valor: p.valor, rotulo: p.rotulo })), onChange: (v) => router.push(v === 'mes' ? `/aniversariantes?mes=${mes}` : `/aniversariantes?periodo=${v}`) },
+            { id: 'mes', rotulo: 'Mês', valor: String(emMes ? mes : mesAtual), semTodos: true, desabilitado: !emMes, opcoes: MESES.map((n, i) => ({ valor: String(i + 1), rotulo: n })), onChange: (v) => router.push(`/aniversariantes?mes=${v}`) },
             { id: 'filial', rotulo: 'Filial', valor: filial, opcoes: filiais.map(([cod, nome]) => ({ valor: cod, rotulo: `${cod} — ${nome}` })), onChange: setFilial },
             { id: 'secao', rotulo: 'Seção', valor: secao, opcoes: secoes.map((s) => ({ valor: s })), onChange: setSecao },
           ]}
@@ -168,14 +188,20 @@ export function MuralAniversariantes({
         />
       </ConectaCard>
 
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Link href={linkCartaz} className="inline-flex items-center gap-2 rounded-lg bg-conecta-accent px-4 py-2.5 text-[12px] font-display font-semibold uppercase tracking-[0.12em] text-white hover:brightness-110">
+          <Printer className="h-4 w-4" /> Cartaz para imprimir
+        </Link>
+      </div>
+
       {/* Hoje */}
-      {doDia.length > 0 && (
+      {doDia.length > 0 && periodo !== 'hoje' && (
         <section aria-label="Aniversariantes de hoje" className="rounded-2xl border border-conecta-accent/40 bg-gradient-to-br from-orange-50 via-white to-orange-50 p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2 font-display text-[12px] font-extrabold uppercase tracking-[0.2em] text-conecta-accent">
             <Sparkles className="anv-cintilar h-4 w-4" /> Parabéns a quem faz aniversário hoje!
           </div>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {doDia.map((a, i) => <Cartao key={a.chapa} a={a} hoje indice={i} />)}
+            {doDia.map((a, i) => <Cartao key={a.chapa} a={a} hoje indice={i} quando={quandoDe(a)} />)}
           </ul>
         </section>
       )}
@@ -185,7 +211,7 @@ export function MuralAniversariantes({
         <ConectaCard>
           <div className="py-12 text-center text-conecta-muted">
             <Gift className="mx-auto mb-3 h-10 w-10 text-conecta-accent/60" />
-            <p className="text-sm">Nenhum aniversariante em {nomeDoMes(mes)} com esses filtros.</p>
+            <p className="text-sm">Nenhum aniversariante {emMes ? `em ${nomeDoMes(mes)}` : periodo === 'hoje' ? 'hoje' : 'neste período'} com esses filtros.</p>
           </div>
         </ConectaCard>
       ) : (
@@ -197,7 +223,7 @@ export function MuralAniversariantes({
                 <span className="grid h-9 min-w-[36px] place-items-center rounded-full bg-conecta-accent px-2 font-display text-base font-extrabold tabular-nums text-white">{g.lista.length}</span>
               </div>
               <ul className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3 2xl:grid-cols-4">
-                {g.lista.map((a, i) => <Cartao key={a.chapa} a={a} hoje={ehMesAtual && a.dia === diaHoje} indice={i} />)}
+                {g.lista.map((a, i) => <Cartao key={a.chapa} a={a} hoje={ehHoje(a)} indice={i} quando={quandoDe(a)} />)}
               </ul>
             </ConectaCard>
           ))}

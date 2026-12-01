@@ -72,7 +72,7 @@ export async function criarSolicitacaoMedida(i: NovaSolicitacaoMedida): Promise<
     if (motivo === MOTIVO_OUTRO) {
       const outro = (i.motivoOutro ?? '').trim();
       if (outro.length < 3) return { ok: false, erro: 'descreva o motivo' };
-      if (outro.length > 100) return { ok: false, erro: 'motivo longo demais (máx. 100 caracteres)' };
+      if (outro.length > 200) return { ok: false, erro: 'motivo longo demais (máx. 200 caracteres)' };
       motivo = `${MOTIVO_OUTRO}: ${outro}`;
     } else if (!(await listarMotivosMedida()).includes(motivo)) {
       return { ok: false, erro: 'escolha o motivo' };

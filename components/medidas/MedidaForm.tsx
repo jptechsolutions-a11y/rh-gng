@@ -266,10 +266,20 @@ export function MedidaForm({ filiais, solicitante, motivos }: { filiais: FilialO
                     <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`${inputCls} mt-1`}>
                       <option value="">Selecione…</option>
                       {motivos.map((m) => <option key={m} value={m}>{m}</option>)}
-                      <option value={MOTIVO_OUTRO}>{MOTIVO_OUTRO} (escrever)</option>
+                      <option value={MOTIVO_OUTRO}>Outro motivo (descrever)</option>
                     </select>
                     {motivo === MOTIVO_OUTRO && (
-                      <input value={motivoOutro} onChange={(e) => setMotivoOutro(e.target.value)} maxLength={100} placeholder="Qual o motivo?" className={`${inputCls} mt-2`} />
+                      <>
+                        <textarea
+                          value={motivoOutro}
+                          onChange={(e) => setMotivoOutro(e.target.value)}
+                          maxLength={200}
+                          rows={2}
+                          placeholder="Descreva o motivo (ex.: uso de crachá de outra pessoa)"
+                          className={`${inputCls} mt-2 resize-y`}
+                        />
+                        <span className="text-[11px] text-conecta-muted">{motivoOutro.length}/200</span>
+                      </>
                     )}
                   </label>
                   <label className="block">

@@ -201,7 +201,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        'hidden sm:flex flex-col text-white transition-[width] duration-200 ease-out shrink-0 relative overflow-hidden',
+        'hidden sm:flex print:!hidden flex-col text-white transition-[width] duration-200 ease-out shrink-0 relative overflow-hidden',
         collapsed ? 'w-16' : 'w-64 lg:w-72',
       )}
     >

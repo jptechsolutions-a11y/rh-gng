@@ -13,6 +13,8 @@ export interface CampoFiltro {
   generoMasculino?: boolean;
   /** Sem a opção "todas": o seletor sempre tem um valor (ex.: mês de referência). Cada opção aparece como "Rótulo: opção". */
   semTodos?: boolean;
+  /** Mostra o valor mas não deixa mudar (ex.: o mês quando o período é "hoje"). */
+  desabilitado?: boolean;
   onChange: (valor: string) => void;
 }
 
@@ -49,7 +51,7 @@ export function PainelFiltros({
       </div>
       <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
         {campos.map((c) => (
-          <select key={c.id} className={selectClass} value={c.valor} onChange={(e) => c.onChange(e.target.value)} aria-label={c.rotulo}>
+          <select key={c.id} className={`${selectClass} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60`} disabled={c.desabilitado} value={c.valor} onChange={(e) => c.onChange(e.target.value)} aria-label={c.rotulo}>
             {!c.semTodos && <option value="">{c.rotulo}: {c.generoMasculino ? 'todos' : 'todas'}</option>}
             {c.opcoes.map((o) => (
               <option key={o.valor} value={o.valor}>{c.semTodos ? `${c.rotulo}: ${o.rotulo ?? o.valor}` : o.rotulo ?? o.valor}</option>

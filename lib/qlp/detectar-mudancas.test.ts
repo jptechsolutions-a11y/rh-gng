@@ -15,6 +15,7 @@ function linha(overrides: Partial<LinhaQuadro> = {}): LinhaQuadro {
     nacionalidade: null,
     dtAdmissao: null,
     mesNasc: null,
+    dtNascimento: null,
     idade: null,
     situacao: 'Ativo',
     ...overrides,
@@ -76,5 +77,24 @@ describe('detectarMudancas', () => {
     const r = detectarMudancas(atual({ codfilial: 20 }), linha({ codfilial: 167 }), 'base');
     expect(r.filialMudou).toBe(true);
     expect(r.algoMudou).toBe(true);
+  });
+
+  describe('planilha sem as colunas de nacionalidade, idade e nascimento (ex.: Quadro 1.12)', () => {
+    it('não conta como mudança quando a planilha não informa o dado que o QLP já tem', () => {
+      const r = detectarMudancas(
+        atual({ nacionalidade: 'BRASILEIRA', idade: 34, mesNasc: 12 }),
+        linha({ nacionalidade: null, idade: null, mesNasc: null, dtNascimento: null }),
+        'base',
+      );
+      expect(r.algoMudou).toBe(false);
+    });
+    it('data de nascimento nova no quadro dispara a atualização', () => {
+      const r = detectarMudancas(atual({ dtNascimento: null }), linha({ dtNascimento: '1994-12-09' }), 'base');
+      expect(r.algoMudou).toBe(true);
+    });
+    it('mesma data de nascimento não conta como mudança', () => {
+      const r = detectarMudancas(atual({ dtNascimento: '1994-12-09' }), linha({ dtNascimento: '1994-12-09' }), 'base');
+      expect(r.algoMudou).toBe(false);
+    });
   });
 });

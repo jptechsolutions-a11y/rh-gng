@@ -317,3 +317,38 @@
   .min-h-screen { min-height: calc(100vh / var(--ui-zoom)); }
   .w-screen { width: calc(100vw / var(--ui-zoom)); }
 }
+
+/* ===== Mural de aniversariantes =====
+   Confete caindo, balões flutuando e brilho no aniversariante do dia. Tudo é enfeite: respeita
+   "reduzir movimento" do sistema do usuário e não atrapalha cliques (pointer-events: none). */
+@keyframes anv-cair {
+  0%   { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translate3d(var(--anv-dx, 20px), 340px, 0) rotate(540deg); opacity: 0; }
+}
+@keyframes anv-flutuar {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  50%      { transform: translate3d(6px, -14px, 0) rotate(2deg); }
+}
+@keyframes anv-entrar {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes anv-brilho {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 98, 26, 0.45), 0 10px 24px -12px rgba(232, 98, 26, 0.55); }
+  50%      { box-shadow: 0 0 0 8px rgba(232, 98, 26, 0), 0 14px 30px -10px rgba(232, 98, 26, 0.7); }
+}
+@keyframes anv-cintilar {
+  0%, 100% { transform: scale(0.8) rotate(0deg); opacity: 0.5; }
+  50%      { transform: scale(1.25) rotate(20deg); opacity: 1; }
+}
+.anv-confete { position: absolute; top: 0; width: 8px; height: 14px; border-radius: 2px; pointer-events: none; animation: anv-cair var(--anv-d, 6s) linear var(--anv-atraso, 0s) infinite; }
+.anv-balao { position: absolute; bottom: -6px; pointer-events: none; animation: anv-flutuar var(--anv-d, 6s) ease-in-out var(--anv-atraso, 0s) infinite; }
+.anv-card { animation: anv-entrar 0.5s ease-out both; }
+.anv-hoje { animation: anv-brilho 2.4s ease-in-out infinite; }
+.anv-cintilar { animation: anv-cintilar 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anv-confete, .anv-balao, .anv-card, .anv-hoje, .anv-cintilar { animation: none !important; }
+  .anv-confete { opacity: 0.6; }
+}

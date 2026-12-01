@@ -18,6 +18,8 @@ import {
   ClipboardCheck,
   Gavel,
   Shirt,
+  ShieldAlert,
+  Cake,
 } from 'lucide-react';
 import { ConectaLogo } from '@/components/brand/ConectaLogo';
 import { ConectaSymbol } from '@/components/brand/ConectaSymbol';
@@ -544,6 +546,64 @@ export default async function InicioPage() {
                 </h2>
                 <p className="text-[12px] text-conecta-muted mt-1 leading-snug">
                   Solicite uniformes pela matrícula e acompanhe aprovação, retirada e entrega.
+                </p>
+                <div className="inline-flex items-center gap-2 text-[13px] font-display font-semibold text-conecta-accent group-hover:gap-3 transition-all mt-3">
+                  Acessar
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Solicitação de medidas */}
+          <Link
+            href="/medidas"
+            className="cg-module-card group relative rounded-2xl bg-white text-conecta-text p-5 overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-12px_rgba(13,43,107,0.45)]"
+          >
+            <span aria-hidden className="absolute top-0 left-0 right-0 h-1 w-full" style={{ background: '#0D2B6B' }} />
+            <div className="absolute top-4 right-4 h-24 w-24 rounded-full blur-3xl transition-colors" style={{ background: 'rgba(13,43,107,0.12)' }} />
+            <div className="relative flex items-start gap-4">
+              <div
+                className="grid place-items-center h-12 w-12 rounded-xl text-white shrink-0"
+                style={{ background: '#0D2B6B', boxShadow: '0 10px 22px -8px rgba(13,43,107,0.5)' }}
+              >
+                <ShieldAlert className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-[18px] font-extrabold text-conecta-primary tracking-tight leading-tight">
+                  Solicitação de Medidas
+                </h2>
+                <p className="text-[12px] text-conecta-muted mt-1 leading-snug">
+                  Peça advertência ou suspensão pela matrícula e acompanhe a análise e a aplicação.
+                </p>
+                <div className="inline-flex items-center gap-2 text-[13px] font-display font-semibold text-conecta-accent group-hover:gap-3 transition-all mt-3">
+                  Acessar
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Aniversariantes */}
+          <Link
+            href="/aniversariantes"
+            className="cg-module-card group relative rounded-2xl bg-white text-conecta-text p-5 overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-12px_rgba(232,98,26,0.45)]"
+          >
+            <span aria-hidden className="absolute top-0 left-0 right-0 h-1 w-full" style={{ background: '#E8621A' }} />
+            <div className="absolute top-4 right-4 h-24 w-24 rounded-full blur-3xl transition-colors" style={{ background: 'rgba(232,98,26,0.12)' }} />
+            <div className="relative flex items-start gap-4">
+              <div
+                className="grid place-items-center h-12 w-12 rounded-xl text-white shrink-0"
+                style={{ background: '#E8621A', boxShadow: '0 10px 22px -8px rgba(232,98,26,0.5)' }}
+              >
+                <Cake className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-[18px] font-extrabold text-conecta-primary tracking-tight leading-tight">
+                  Aniversariantes do mês
+                </h2>
+                <p className="text-[12px] text-conecta-muted mt-1 leading-snug">
+                  Mural animado com quem faz aniversário em cada filial.
                 </p>
                 <div className="inline-flex items-center gap-2 text-[13px] font-display font-semibold text-conecta-accent group-hover:gap-3 transition-all mt-3">
                   Acessar

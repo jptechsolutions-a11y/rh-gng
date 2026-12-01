@@ -4,7 +4,7 @@ import {
   CalendarClock, Plus, BarChart3, UserCog, Target, BookOpen, Printer, ClipboardCheck,
   GalleryHorizontal, Cloud, Clock, AlertTriangle, Trophy, GraduationCap, CalendarOff,
   Network, Upload, IdCard, ListTree, UsersRound, CalendarDays,
-  Bus, Route, Briefcase, ListChecks, ClipboardPen, HardHat, GitCompare, Shirt,
+  Bus, Route, Briefcase, ListChecks, ClipboardPen, HardHat, GitCompare, Shirt, ShieldAlert, Cake,
 } from 'lucide-react';
 
 // Fonte ÚNICA de navegação — consumida pela Sidebar (desktop) e pela MobileNav.
@@ -151,7 +151,31 @@ export const UNIFORMES_NAV_ADMIN: NavItem[] = [
   { href: '/uniformes/solicitar', label: 'Solicitar',    icon: Plus },
   { href: '/uniformes/itens',     label: 'Itens',        icon: ListChecks },
 ];
+// Usuário de filial: altera o andamento dos pedidos da própria filial (sem editar os itens).
+export const UNIFORMES_NAV_GESTAO: NavItem[] = [
+  { href: '/uniformes',           label: 'Solicitações', icon: Shirt },
+  { href: '/uniformes/solicitar', label: 'Solicitar',    icon: Plus },
+];
 export const UNIFORMES_NAV_BASE: NavItem[] = [
   { href: '/uniformes',           label: 'Acompanhar', icon: Shirt },
   { href: '/uniformes/solicitar', label: 'Solicitar',  icon: Plus },
+];
+
+// Solicitação de medidas (advertência e suspensão): mesmo formato de Uniformes.
+export const MEDIDAS_NAV_ADMIN: NavItem[] = [
+  { href: '/medidas',           label: 'Solicitações', icon: ShieldAlert },
+  { href: '/medidas/solicitar', label: 'Solicitar',    icon: Plus },
+  { href: '/medidas/motivos',   label: 'Motivos',      icon: ListChecks },
+];
+export const MEDIDAS_NAV_GESTAO: NavItem[] = [
+  { href: '/medidas',           label: 'Solicitações', icon: ShieldAlert },
+  { href: '/medidas/solicitar', label: 'Solicitar',    icon: Plus },
+];
+export const MEDIDAS_NAV_BASE: NavItem[] = [
+  { href: '/medidas',           label: 'Acompanhar', icon: ShieldAlert },
+  { href: '/medidas/solicitar', label: 'Solicitar',  icon: Plus },
+];
+
+export const ANIVERSARIANTES_NAV: NavItem[] = [
+  { href: '/aniversariantes', label: 'Mural do mês', icon: Cake },
 ];

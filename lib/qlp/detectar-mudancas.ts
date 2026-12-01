@@ -13,6 +13,7 @@ export interface ColaboradorAtual {
   nacionalidade: string | null;
   dtAdmissao: string | null;
   mesNasc: number | null;
+  dtNascimento?: string | null;
   idade: number | null;
   situacao: string | null;
   tierResolvido: string | null;
@@ -49,10 +50,13 @@ export function detectarMudancas(
     antes.regional !== (linha.regional || null) ||
     antes.bandeira !== (linha.bandeira || null) ||
     antes.horario !== linha.horario ||
-    antes.nacionalidade !== linha.nacionalidade ||
+    // Colunas que alguns layouts do quadro não trazem (nacionalidade, idade, data de nascimento):
+    // quando a planilha não informa, o dado que já está no QLP é mantido e não conta como mudança.
+    (linha.nacionalidade != null && antes.nacionalidade !== linha.nacionalidade) ||
     antes.dtAdmissao !== linha.dtAdmissao ||
-    antes.mesNasc !== linha.mesNasc ||
-    antes.idade !== linha.idade;
+    (linha.mesNasc != null && antes.mesNasc !== linha.mesNasc) ||
+    (linha.dtNascimento != null && (antes.dtNascimento ?? null) !== linha.dtNascimento) ||
+    (linha.idade != null && antes.idade !== linha.idade);
 
   return { algoMudou, tierMudou, filialMudou };
 }

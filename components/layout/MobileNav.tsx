@@ -20,7 +20,9 @@ import {
   IC_NAV_BASE, IC_NAV_ADMIN_EXTRAS,
   EXPERIENCIA_NAV_BASE, EXPERIENCIA_NAV_ADMIN_EXTRAS,
   COMITE_NAV,
-  UNIFORMES_NAV_ADMIN, UNIFORMES_NAV_BASE,
+  UNIFORMES_NAV_ADMIN, UNIFORMES_NAV_BASE, UNIFORMES_NAV_GESTAO,
+  MEDIDAS_NAV_ADMIN, MEDIDAS_NAV_GESTAO, MEDIDAS_NAV_BASE,
+  ANIVERSARIANTES_NAV,
 } from './nav-config';
 
 export function MobileNav({ perfil, nome, subtitulo }: { perfil: 'filial' | 'admin' | 'visualizador'; nome: string; subtitulo: string }) {
@@ -67,6 +69,12 @@ export function MobileNav({ perfil, nome, subtitulo }: { perfil: 'filial' | 'adm
   const inUniformes =
     pathname === '/uniformes' ||
     pathname.startsWith('/uniformes/');
+  const inMedidas =
+    pathname === '/medidas' ||
+    pathname.startsWith('/medidas/');
+  const inAniv =
+    pathname === '/aniversariantes' ||
+    pathname.startsWith('/aniversariantes/');
 
   const inEntrevistasVisualizador =
     perfil === 'visualizador' && (
@@ -76,8 +84,12 @@ export function MobileNav({ perfil, nome, subtitulo }: { perfil: 'filial' | 'adm
       pathname.startsWith('/candidato/')
     );
 
-  const nav = inUniformes
-    ? perfil === 'admin' ? UNIFORMES_NAV_ADMIN : UNIFORMES_NAV_BASE
+  const nav = inMedidas
+    ? perfil === 'admin' ? MEDIDAS_NAV_ADMIN : perfil === 'filial' ? MEDIDAS_NAV_GESTAO : MEDIDAS_NAV_BASE
+    : inAniv
+    ? ANIVERSARIANTES_NAV
+    : inUniformes
+    ? perfil === 'admin' ? UNIFORMES_NAV_ADMIN : perfil === 'filial' ? UNIFORMES_NAV_GESTAO : UNIFORMES_NAV_BASE
     : inComite
     ? COMITE_NAV
     : inExp

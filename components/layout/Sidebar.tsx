@@ -21,7 +21,9 @@ import {
   IC_NAV_BASE, IC_NAV_ADMIN_EXTRAS,
   EXPERIENCIA_NAV_BASE, EXPERIENCIA_NAV_ADMIN_EXTRAS,
   COMITE_NAV,
-  UNIFORMES_NAV_ADMIN, UNIFORMES_NAV_BASE,
+  UNIFORMES_NAV_ADMIN, UNIFORMES_NAV_BASE, UNIFORMES_NAV_GESTAO,
+  MEDIDAS_NAV_ADMIN, MEDIDAS_NAV_GESTAO, MEDIDAS_NAV_BASE,
+  ANIVERSARIANTES_NAV,
 } from './nav-config';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
@@ -73,6 +75,12 @@ export function Sidebar({
   const inUniformes =
     pathname === '/uniformes' ||
     pathname.startsWith('/uniformes/');
+  const inMedidas =
+    pathname === '/medidas' ||
+    pathname.startsWith('/medidas/');
+  const inAniv =
+    pathname === '/aniversariantes' ||
+    pathname.startsWith('/aniversariantes/');
   // Visualizador dentro do módulo de entrevistas (histórico/entrevista/candidato)
   // recebe um menu contextual sem "Indicadores", que apontaria para outro módulo.
   const inEntrevistasVisualizador =
@@ -82,8 +90,12 @@ export function Sidebar({
       pathname.startsWith('/entrevista/') ||
       pathname.startsWith('/candidato/')
     );
-  const nav = inUniformes
-    ? perfil === 'admin' ? UNIFORMES_NAV_ADMIN : UNIFORMES_NAV_BASE
+  const nav = inMedidas
+    ? perfil === 'admin' ? MEDIDAS_NAV_ADMIN : perfil === 'filial' ? MEDIDAS_NAV_GESTAO : MEDIDAS_NAV_BASE
+    : inAniv
+    ? ANIVERSARIANTES_NAV
+    : inUniformes
+    ? perfil === 'admin' ? UNIFORMES_NAV_ADMIN : perfil === 'filial' ? UNIFORMES_NAV_GESTAO : UNIFORMES_NAV_BASE
     : inComite
     ? COMITE_NAV
     : inExp
@@ -129,7 +141,11 @@ export function Sidebar({
               : perfil === 'visualizador'
                 ? VISUALIZADOR_NAV
                 : FILIAL_NAV;
-  const moduleLabel = inUniformes
+  const moduleLabel = inMedidas
+    ? 'Solicitação de Medidas'
+    : inAniv
+    ? 'Aniversariantes'
+    : inUniformes
     ? 'Uniformes'
     : inComite
     ? 'Comitê de Desligamento'

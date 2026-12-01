@@ -1,6 +1,6 @@
 /**
  * Usuário "gestor" (gerado a partir dos líderes do QLP) só acessa estes módulos.
- * Em Uniformes ele apenas solicita e acompanha (a gestão das solicitações é do admin).
+ * Em Uniformes e Medidas ele apenas solicita e acompanha (a gestão das solicitações é do admin).
  */
 export const GESTOR_PREFIXOS = [
   '/inicio',
@@ -10,6 +10,8 @@ export const GESTOR_PREFIXOS = [
   '/ic',
   '/experiencia',
   '/uniformes',
+  '/medidas',
+  '/aniversariantes',
 ] as const;
 
 export function gestorPodeAcessar(pathname: string): boolean {

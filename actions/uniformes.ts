@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '@/db/client';
-import { requireSession } from '@/lib/auth/session';
+import { requireSession, type Session } from '@/lib/auth/session';
+import { podeGerirFilial } from '@/lib/auth/gestao-filial';
 import { filiaisPermitidas, nomeUsuario } from '@/lib/comite/acesso';
 import { resolverColaborador } from '@/lib/comite/resolver';
 import { emAndamentoPorChapa } from '@/lib/uniformes/buscar';
@@ -12,6 +13,8 @@ import {
   MOTIVOS_UNIFORME, QUANTIDADES_UNIFORME, TAMANHOS_UNIFORME, exigeDevolucaoPadrao,
   type ColaboradorUniforme, type MotivoUniforme, type SolicitacaoUniforme,
 } from '@/lib/uniformes/tipos';
+
+const SEM_PERMISSAO_TXT = 'só o Gente e Gestão ou a própria filial pode alterar o andamento do pedido';
 
 type Res<T = unknown> = ({ ok: true } & T) | { ok: false; erro: string };
 
@@ -94,17 +97,23 @@ export async function criarSolicitacaoUniforme(i: NovaSolicitacaoUniforme): Prom
 }
 
 // ---------------------------------------------------------------------------
-// Gestão (só admin = Gente e Gestão)
+// Gestão: o admin (Gente e Gestão) em qualquer filial e o usuário de filial só na própria
 // ---------------------------------------------------------------------------
 
-async function admin() {
-  const s = await requireSession();
-  return s.perfil === 'admin' ? s : null;
-}
+type LinhaUniforme = typeof schema.uniformesSolicitacoes.$inferSelect;
 
 async function carregar(id: string) {
   const [l] = await db.select().from(schema.uniformesSolicitacoes).where(eq(schema.uniformesSolicitacoes.id, id)).limit(1);
   return l ?? null;
+}
+
+/** Confere que a sessão pode mexer neste pedido (admin, ou filial dona do pedido) e devolve o pedido. */
+async function autorizar(id: string): Promise<{ ok: true; s: Session; l: LinhaUniforme } | { ok: false; erro: string }> {
+  const s = await requireSession();
+  const l = await carregar(id);
+  if (!l) return { ok: false, erro: 'solicitação não encontrada' };
+  if (!podeGerirFilial(s, l.filialCodigo)) return { ok: false, erro: SEM_PERMISSAO_TXT };
+  return { ok: true, s, l };
 }
 
 async function atualizar(id: string, set: Partial<typeof schema.uniformesSolicitacoes.$inferInsert>) {
@@ -112,14 +121,12 @@ async function atualizar(id: string, set: Partial<typeof schema.uniformesSolicit
   caminhos();
 }
 
-const SEM_PERMISSAO: Res = { ok: false, erro: 'só o Gente e Gestão (administrador) pode fazer isso' };
 
 export async function aprovarUniforme(id: string): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
+    const a = await autorizar(id);
+    if (!a.ok) return a;
+    const { s, l } = a;
     if (l.status !== 'solicitado') return { ok: false, erro: 'só dá para aprovar um pedido que está como “Solicitado”' };
     await atualizar(id, { status: 'aprovado', decididoPor: nomeUsuario(s), decididoEm: new Date(), motivoRecusa: null });
     return { ok: true };
@@ -130,13 +137,12 @@ export async function aprovarUniforme(id: string): Promise<Res> {
 
 export async function recusarUniforme(id: string, motivo: string): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
+    const a = await autorizar(id);
+    if (!a.ok) return a;
+    const { s, l } = a;
     const m = motivo.trim();
     if (m.length < 3) return { ok: false, erro: 'informe o motivo da recusa' };
     if (m.length > 500) return { ok: false, erro: 'motivo longo demais (máx. 500 caracteres)' };
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
     if (l.status !== 'solicitado') return { ok: false, erro: 'só dá para recusar um pedido que está como “Solicitado”' };
     await atualizar(id, { status: 'recusado', motivoRecusa: m, decididoPor: nomeUsuario(s), decididoEm: new Date() });
     return { ok: true };
@@ -147,10 +153,9 @@ export async function recusarUniforme(id: string, motivo: string): Promise<Res> 
 
 export async function marcarProntoUniforme(id: string): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
+    const a = await autorizar(id);
+    if (!a.ok) return a;
+    const { l } = a;
     if (l.status !== 'aprovado') return { ok: false, erro: 'o pedido precisa estar aprovado' };
     await atualizar(id, { status: 'pronto', prontoEm: new Date() });
     return { ok: true };
@@ -161,11 +166,10 @@ export async function marcarProntoUniforme(id: string): Promise<Res> {
 
 export async function entregarUniforme(id: string, dataEntrega: string): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
+    const a = await autorizar(id);
+    if (!a.ok) return a;
+    const { s, l } = a;
     if (!dataValida(dataEntrega)) return { ok: false, erro: 'informe a data da entrega' };
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
     if (l.status !== 'aprovado' && l.status !== 'pronto') return { ok: false, erro: 'o pedido precisa estar aprovado ou pronto para retirar' };
     await atualizar(id, { status: 'entregue', dataEntrega, entreguePor: nomeUsuario(s), prontoEm: l.prontoEm ?? new Date() });
     return { ok: true };
@@ -177,10 +181,9 @@ export async function entregarUniforme(id: string, dataEntrega: string): Promise
 /** Volta uma etapa (corrige clique errado): entregue→pronto, pronto→aprovado, aprovado/recusado→solicitado. */
 export async function voltarEtapaUniforme(id: string): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
+    const a = await autorizar(id);
+    if (!a.ok) return a;
+    const { l } = a;
     switch (l.status) {
       case 'entregue': await atualizar(id, { status: 'pronto', dataEntrega: null, entreguePor: null }); break;
       case 'pronto': await atualizar(id, { status: 'aprovado', prontoEm: null }); break;
@@ -197,11 +200,9 @@ export async function voltarEtapaUniforme(id: string): Promise<Res> {
 /** Registra (ou desfaz, com `data = null`) a devolução do uniforme antigo. */
 export async function registrarDevolucaoUniforme(id: string, data: string | null, obs?: string): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
+    const a = await autorizar(id);
+    if (!a.ok) return a;
     if (data !== null && !dataValida(data)) return { ok: false, erro: 'informe a data da devolução' };
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
     await atualizar(id, { devolvidoEm: data, devolucaoObs: data ? (obs ?? '').trim().slice(0, 300) || null : null });
     return { ok: true };
   } catch (e) {
@@ -212,10 +213,8 @@ export async function registrarDevolucaoUniforme(id: string, data: string | null
 /** O Gente e Gestão decide, pedido a pedido, se o uniforme antigo precisa ser devolvido. */
 export async function definirExigeDevolucaoUniforme(id: string, exige: boolean): Promise<Res> {
   try {
-    const s = await admin();
-    if (!s) return SEM_PERMISSAO;
-    const l = await carregar(id);
-    if (!l) return { ok: false, erro: 'solicitação não encontrada' };
+    const a = await autorizar(id);
+    if (!a.ok) return a;
     await atualizar(id, { exigeDevolucao: exige, ...(exige ? {} : { devolvidoEm: null, devolucaoObs: null }) });
     return { ok: true };
   } catch (e) {

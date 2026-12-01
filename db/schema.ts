@@ -460,6 +460,8 @@ export const qlpColaboradores = pgTable('qlp_colaboradores', {
   nacionalidade: text('nacionalidade'),
   dtAdmissao: date('dt_admissao'),
   mesNasc: smallint('mes_nasc'),
+  // Data de nascimento completa (coluna DT_COMPL_NASC do Quadro 1.12). Usada no mural de aniversariantes.
+  dtNascimento: date('dt_nascimento'),
   idade: smallint('idade'),
   situacao: text('situacao'),
   ativo: boolean('ativo').notNull().default(true),
@@ -984,4 +986,37 @@ export const uniformesSolicitacoes = pgTable('uniformes_solicitacoes', {
   statusIdx: index('uniformes_status_idx').on(t.status, t.createdAt),
   filialIdx: index('uniformes_filial_idx').on(t.filialCodigo),
   chapaIdx: index('uniformes_chapa_idx').on(t.chapa),
+}));
+
+// ============================================================
+// Solicitação de medidas: advertência e suspensão (migration 0020)
+// ============================================================
+
+export const medidasSolicitacoes = pgTable('medidas_solicitacoes', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  solicitanteNome: text('solicitante_nome').notNull(),
+  solicitanteUsuario: text('solicitante_usuario').notNull(),
+  solicitantePerfil: text('solicitante_perfil').notNull(),
+  filialCodigo: text('filial_codigo').notNull(),
+  chapa: text('chapa').notNull(),
+  colaboradorNome: text('colaborador_nome').notNull(),
+  funcao: text('funcao'),
+  secao: text('secao'),
+  tipo: text('tipo').notNull(), // 'advertencia' | 'suspensao'
+  diasSuspensao: smallint('dias_suspensao'),
+  motivo: text('motivo').notNull(),
+  descricao: text('descricao').notNull(),
+  dataOcorrencia: date('data_ocorrencia').notNull(),
+  status: text('status').notNull().default('solicitado'), // solicitado | aprovado | aplicado | recusado
+  motivoRecusa: text('motivo_recusa'),
+  decididoPor: text('decidido_por'),
+  decididoEm: timestamp('decidido_em', { withTimezone: true }),
+  dataAplicacao: date('data_aplicacao'),
+  aplicadoPor: text('aplicado_por'),
+}, (t) => ({
+  statusIdx: index('medidas_status_idx').on(t.status, t.createdAt),
+  filialIdx: index('medidas_filial_idx').on(t.filialCodigo),
+  chapaIdx: index('medidas_chapa_idx').on(t.chapa),
 }));

@@ -156,20 +156,22 @@ export function BancoHorasView({ dados, podeImportar, multiFilial }: { dados: Da
         </div>
       )}
 
-      <CardsResumo r={resumoEfetivo} />
+      <CardsResumo r={resumoEfetivo} verValores={dados.verValores} />
 
       {subTab === 'indicadores' ? (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <RoscaTop5
-              titulo="Top 5 funções (horas · valor)"
+              titulo={dados.verValores ? 'Top 5 funções (horas · valor)' : 'Top 5 funções (horas)'}
+              verValores={dados.verValores}
               dados={topFuncoesEfetivo}
               color="navy"
               selecionado={funcao}
               onSelect={setFuncao}
             />
             <RoscaTop5
-              titulo="Top 5 seções (horas · valor)"
+              titulo={dados.verValores ? 'Top 5 seções (horas · valor)' : 'Top 5 seções (horas)'}
+              verValores={dados.verValores}
               dados={topSecoesEfetivo}
               color="orange"
               selecionado={secao}
@@ -194,6 +196,7 @@ export function BancoHorasView({ dados, podeImportar, multiFilial }: { dados: Da
           setFaixa={setFaixa}
           filiais={filiaisDisponiveis}
           mostrarFilialFiltro={multiFilial}
+          verValores={dados.verValores}
         />
       )}
     </div>

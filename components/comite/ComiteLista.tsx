@@ -41,10 +41,17 @@ export function ComiteLista({
         (!fDecisao || (l.decisao ?? 'pendente') === fDecisao),
     );
   }, [lancamentos, busca, fFilial, fDecisao]);
-  const filiaisLista = useMemo(
-    () => Array.from(new Set(lancamentos.map((l) => l.filial))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
-    [lancamentos],
-  );
+  // Cada seletor lista só o que existe com o OUTRO filtro aplicado (o valor escolhido sempre continua na lista).
+  const filiaisLista = useMemo(() => {
+    const l = Array.from(new Set(lancamentos.filter((x) => !fDecisao || (x.decisao ?? 'pendente') === fDecisao).map((x) => x.filial)));
+    if (fFilial && !l.includes(fFilial)) l.push(fFilial);
+    return l.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [lancamentos, fDecisao, fFilial]);
+  const decisoesLista = useMemo(() => {
+    const presentes = new Set<string>(lancamentos.filter((x) => !fFilial || x.filial === fFilial).map((x) => x.decisao ?? 'pendente'));
+    return [{ valor: 'pendente', rotulo: 'Pendente' }, { valor: 'aprovado', rotulo: 'Aprovado' }, { valor: 'nao_aprovado', rotulo: 'Não aprovado' }]
+      .filter((o) => presentes.has(o.valor) || fDecisao === o.valor);
+  }, [lancamentos, fFilial, fDecisao]);
 
   function alternar(id: string) {
     setAbertos((prev) => {
@@ -87,7 +94,7 @@ export function ComiteLista({
           campos={[
             { id: 'mes', rotulo: 'Mês', valor: mes, semTodos: true, opcoes: opcoes.map((m) => ({ valor: m, rotulo: nomeMes(m) })), onChange: (v) => router.push(`/comite/lancamentos?mes=${v}`) },
             { id: 'filial', rotulo: 'Filial', valor: fFilial, opcoes: filiaisLista.map((f) => ({ valor: f })), onChange: setFFilial },
-            { id: 'decisao', rotulo: 'Decisão', valor: fDecisao, opcoes: [{ valor: 'pendente', rotulo: 'Pendente' }, { valor: 'aprovado', rotulo: 'Aprovado' }, { valor: 'nao_aprovado', rotulo: 'Não aprovado' }], onChange: setFDecisao },
+            { id: 'decisao', rotulo: 'Decisão', valor: fDecisao, opcoes: decisoesLista, onChange: setFDecisao },
           ]}
           busca={busca}
           onBusca={setBusca}

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
 import { PainelFiltros } from '@/components/ui/painel-filtros';
+import { CartaoFiltro } from '@/components/ui/cartao-filtro';
 import { VagasRankingBars } from '@/components/vagas/VagasRankingBars';
 import { RoscaCard } from '@/components/comite/RoscaCard';
 import { HistoricoPedidos } from '@/components/comite/HistoricoPedidos';
@@ -17,7 +18,9 @@ import {
   FAIXAS_IDADE, TURNOS, faixaIdade, fmtTempo, nomeMes, type ComiteLancamento, type GestorOpt,
 } from '@/lib/comite/tipos';
 
-type Dim = 'filial' | 'funcao' | 'turno' | 'idade' | 'status';
+type Dim = 'filial' | 'funcao' | 'turno' | 'idade' | 'status' | 'historico';
+
+const HISTORICO = ['Já pedido antes', 'Primeiro pedido'] as const;
 
 const STATUS = ['Aprovado', 'Não aprovado', 'Aguardando'] as const;
 const statusDe = (l: ComiteLancamento): (typeof STATUS)[number] =>
@@ -36,6 +39,7 @@ const valor: Record<Dim, (l: ComiteLancamento) => string> = {
   turno: (l) => l.turno,
   idade: (l) => faixaIdade(l.idade),
   status: statusDe,
+  historico: (l) => (l.historico.length > 0 ? 'Já pedido antes' : 'Primeiro pedido'),
 };
 
 const fmtData = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—');
@@ -54,16 +58,23 @@ function contar(rows: ComiteLancamento[], dim: Dim, ordem?: readonly string[], l
 }
 
 function Kpi({
-  rotulo, valor: v, sub, cor, icon: Icon,
-}: { rotulo: string; valor: string | number; sub: string; cor: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }) {
+  rotulo, valor: v, sub, cor, icon: Icon, ativo, onClick,
+}: {
+  rotulo: string; valor: string | number; sub: string; cor: string;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  /** Quando informado, o cartão filtra a tela ao ser clicado. */
+  ativo?: boolean; onClick?: () => void;
+}) {
   return (
-    <ConectaCard>
+    <CartaoFiltro ativo={ativo} cor={cor} onClick={onClick}>
+    <ConectaCard className="h-full">
       <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.18em] text-conecta-muted font-semibold">
         <Icon className="h-4 w-4" style={{ color: cor }} /> {rotulo}
       </div>
       <div className="mt-2 font-display text-4xl font-extrabold tabular-nums leading-none" style={{ color: cor }}>{v}</div>
       <div className="mt-1.5 text-[12px] text-conecta-muted">{sub}</div>
     </ConectaCard>
+    </CartaoFiltro>
   );
 }
 
@@ -100,24 +111,38 @@ export function ComiteDashboard({
   const para = (ignorar?: Dim) => lancamentos.filter((l) => casa(l, ignorar));
   const filtradas = useMemo(() => para(), [lancamentos, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filiaisLista = useMemo(
-    () => Array.from(new Set(lancamentos.map((l) => l.filial))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
-    [lancamentos],
-  );
+  // Cada seletor lista só o que existe com os OUTROS filtros aplicados (o valor escolhido sempre continua na lista).
+  const opcoes = useMemo(() => {
+    const unicos = (d: Dim) => new Set(para(d).map(valor[d]));
+    const ordenados = (d: Dim) => Array.from(unicos(d)).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+    const naOrdem = (d: Dim, ordem: readonly string[]) => { const u = unicos(d); return ordem.filter((x) => u.has(x) || filtros[d] === x); };
+    const com = (d: Dim, lista: string[]) => (filtros[d] && !lista.includes(filtros[d]!) ? [filtros[d]!, ...lista] : lista);
+    return {
+      filial: com('filial', ordenados('filial')),
+      funcao: com('funcao', ordenados('funcao')),
+      turno: naOrdem('turno', TURNOS),
+      idade: naOrdem('idade', FAIXAS_IDADE),
+      status: naOrdem('status', STATUS),
+      historico: naOrdem('historico', HISTORICO),
+    };
+  }, [lancamentos, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kpi = useMemo(() => {
     const total = filtradas.length;
-    const s = (nome: string) => filtradas.filter((l) => statusDe(l) === nome).length;
+    // Os cartões de decisão ignoram o filtro de decisão, para dar para ver os outros números ao clicar em um.
+    const semDecisao = para('status');
+    const s = (nome: string) => semDecisao.filter((l) => statusDe(l) === nome).length;
     return {
       total,
+      base: semDecisao.length,
       filiais: new Set(filtradas.map((l) => l.filial)).size,
       aprovados: s('Aprovado'),
       naoAprovados: s('Não aprovado'),
       aguardando: s('Aguardando'),
-      reincidentes: filtradas.filter((l) => l.historico.length > 0).length,
+      reincidentes: para('historico').filter((l) => l.historico.length > 0).length,
       tempo: media(filtradas.flatMap((l) => (l.tempoMeses != null ? [l.tempoMeses] : []))),
     };
-  }, [filtradas]);
+  }, [lancamentos, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mês anterior só é comparável quando o único filtro ativo (se houver) é a filial.
   const outrosFiltros = (Object.keys(filtros) as Dim[]).some((d) => d !== 'filial' && filtros[d]);
@@ -148,10 +173,6 @@ export function ComiteDashboard({
     return Array.from(m.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], undefined, { numeric: true }));
   }, [lista]);
 
-  const funcoesLista = useMemo(
-    () => Array.from(new Set(lancamentos.map((l) => l.funcao))).sort((a, b) => a.localeCompare(b, 'pt-BR')),
-    [lancamentos],
-  );
   const opcoesMes = meses.includes(mes) ? meses : [mes, ...meses];
 
   return (
@@ -167,11 +188,12 @@ export function ComiteDashboard({
         <PainelFiltros
           campos={[
             { id: 'mes', rotulo: 'Mês', valor: mes, semTodos: true, opcoes: opcoesMes.map((m) => ({ valor: m, rotulo: nomeMes(m) })), onChange: (v) => router.push(`/comite?mes=${v}`) },
-            { id: 'filial', rotulo: 'Filial', valor: filtros.filial ?? '', opcoes: filiaisLista.map((f) => ({ valor: f })), onChange: (v) => definir('filial', v) },
-            { id: 'funcao', rotulo: 'Função', valor: filtros.funcao ?? '', opcoes: funcoesLista.map((f) => ({ valor: f })), onChange: (v) => definir('funcao', v) },
-            { id: 'turno', rotulo: 'Turno', valor: filtros.turno ?? '', generoMasculino: true, opcoes: TURNOS.map((t) => ({ valor: t })), onChange: (v) => definir('turno', v) },
-            { id: 'idade', rotulo: 'Idade', valor: filtros.idade ?? '', opcoes: FAIXAS_IDADE.map((f) => ({ valor: f })), onChange: (v) => definir('idade', v) },
-            { id: 'status', rotulo: 'Decisão', valor: filtros.status ?? '', opcoes: STATUS.map((x) => ({ valor: x })), onChange: (v) => definir('status', v) },
+            { id: 'filial', rotulo: 'Filial', valor: filtros.filial ?? '', opcoes: opcoes.filial.map((f) => ({ valor: f })), onChange: (v) => definir('filial', v) },
+            { id: 'funcao', rotulo: 'Função', valor: filtros.funcao ?? '', opcoes: opcoes.funcao.map((f) => ({ valor: f })), onChange: (v) => definir('funcao', v) },
+            { id: 'turno', rotulo: 'Turno', valor: filtros.turno ?? '', generoMasculino: true, opcoes: opcoes.turno.map((t) => ({ valor: t })), onChange: (v) => definir('turno', v) },
+            { id: 'idade', rotulo: 'Idade', valor: filtros.idade ?? '', opcoes: opcoes.idade.map((f) => ({ valor: f })), onChange: (v) => definir('idade', v) },
+            { id: 'status', rotulo: 'Decisão', valor: filtros.status ?? '', opcoes: opcoes.status.map((x) => ({ valor: x })), onChange: (v) => definir('status', v) },
+            { id: 'historico', rotulo: 'Histórico', valor: filtros.historico ?? '', generoMasculino: true, opcoes: opcoes.historico.map((x) => ({ valor: x })), onChange: (v) => definir('historico', v) },
           ]}
           busca={busca}
           onBusca={setBusca}
@@ -191,10 +213,10 @@ export function ComiteDashboard({
               rotulo="Lançados" valor={kpi.total} cor="#0D2B6B" icon={Users}
               sub={`em ${kpi.filiais} ${kpi.filiais === 1 ? 'filial' : 'filiais'}${anterior != null ? ` · mês anterior: ${anterior}` : ''}`}
             />
-            <Kpi rotulo="Aprovados" valor={kpi.aprovados} cor="#16a34a" icon={CheckCircle2} sub={`${pct(kpi.aprovados, kpi.total)} dos lançados`} />
-            <Kpi rotulo="Não aprovados" valor={kpi.naoAprovados} cor="#dc2626" icon={XCircle} sub={`${pct(kpi.naoAprovados, kpi.total)} dos lançados`} />
-            <Kpi rotulo="Aguardando" valor={kpi.aguardando} cor="#f59e0b" icon={Hourglass} sub="sem decisão do comitê" />
-            <Kpi rotulo="Já pedidos antes" valor={kpi.reincidentes} cor="#7c3aed" icon={Repeat} sub="com pedido anterior não aprovado" />
+            <Kpi rotulo="Aprovados" valor={kpi.aprovados} cor="#16a34a" icon={CheckCircle2} sub={`${pct(kpi.aprovados, kpi.base)} dos lançados`} ativo={filtros.status === 'Aprovado'} onClick={() => alternar('status', 'Aprovado')} />
+            <Kpi rotulo="Não aprovados" valor={kpi.naoAprovados} cor="#dc2626" icon={XCircle} sub={`${pct(kpi.naoAprovados, kpi.base)} dos lançados`} ativo={filtros.status === 'Não aprovado'} onClick={() => alternar('status', 'Não aprovado')} />
+            <Kpi rotulo="Aguardando" valor={kpi.aguardando} cor="#f59e0b" icon={Hourglass} sub="sem decisão do comitê" ativo={filtros.status === 'Aguardando'} onClick={() => alternar('status', 'Aguardando')} />
+            <Kpi rotulo="Já pedidos antes" valor={kpi.reincidentes} cor="#7c3aed" icon={Repeat} sub="com pedido anterior não aprovado" ativo={filtros.historico === 'Já pedido antes'} onClick={() => alternar('historico', 'Já pedido antes')} />
             <Kpi rotulo="Tempo médio de casa" valor={kpi.tempo == null ? '—' : fmtTempo(Math.round(kpi.tempo))} cor="#E8621A" icon={Gavel} sub="até o mês de referência" />
           </div>
 

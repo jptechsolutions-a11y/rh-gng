@@ -10,12 +10,15 @@ export function RoscaTop5({
   color = 'navy',
   selecionado,
   onSelect,
+  verValores = true,
 }: {
   titulo: string;
   dados: Array<{ label: string; valor: number; valorPgto: number }>;
   color?: 'navy' | 'orange';
   selecionado?: string;
   onSelect?: (label: string) => void;
+  /** Mostra o valor em R$ ao lado das horas (só admin e filial). */
+  verValores?: boolean;
 }) {
   const max = dados.reduce((m, it) => Math.max(m, it.valor), 0) || 1;
   const barBg = color === 'orange'
@@ -51,7 +54,7 @@ export function RoscaTop5({
             const valorInterno = pct >= 55;
             const ativo = selecionado === it.label;
             const dim = selecionado && !ativo;
-            const textoBarra = `${formatHoras(it.valor)}H · ${formatBRL(it.valorPgto)}`;
+            const textoBarra = verValores ? `${formatHoras(it.valor)}H · ${formatBRL(it.valorPgto)}` : `${formatHoras(it.valor)}H`;
             return (
               <button
                 type="button"

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, BellRing, Building2, CalendarClock, ClipboardCheck, Hourglass, PieChart, Scale, Search, UserCog, Users, X } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
+import { CartaoFiltro } from '@/components/ui/cartao-filtro';
 import { VagasRankingBars } from '@/components/vagas/VagasRankingBars';
 import { ExpBars, COR_SIT, LABEL_SIT, type ExpBarItem } from './ExpBars';
 import { ExpAgenda, ExpCardsCd, ExpComparativoBases, ExpDupla, type CdCard } from './ExpGraficos';
@@ -97,10 +98,11 @@ export function ExpDashboard({
   }, [pendencias, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kpi = useMemo(() => {
+    // Os cartões de situação ignoram o filtro de situação, para dar para ver os outros números ao clicar em um.
     const k: Record<ExpSituacao, number> = { atrasada: 0, alerta: 0, prazo: 0 };
-    for (const p of filtradas) k[p.situacao]++;
+    for (const p of para('situacao')) k[p.situacao]++;
     return { ...k, total: filtradas.length, colab: new Set(filtradas.map((p) => p.chapa)).size };
-  }, [filtradas]);
+  }, [pendencias, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const g = useMemo(() => {
     const sit = (['atrasada', 'alerta', 'prazo'] as ExpSituacao[]).map((s) => ({
@@ -238,19 +240,26 @@ export function ExpDashboard({
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { l: 'Pendências', v: kpi.total, sub: `${kpi.colab} colaboradores · de ${totalColab} em experiência`, c: '#0D2B6B', icon: ClipboardCheck },
-          { l: 'Atrasadas', v: kpi.atrasada, sub: 'passaram do prazo', c: COR_SIT.atrasada, icon: AlertTriangle },
-          { l: `Vencem em ≤ ${DIAS_ALERTA} dias`, v: kpi.alerta, sub: 'em alerta', c: '#C98A0E', icon: BellRing },
-          { l: 'No prazo', v: kpi.prazo, sub: `mais de ${DIAS_ALERTA} dias`, c: '#0D2B6B', icon: CalendarClock },
-          { l: 'Colaboradores', v: kpi.colab, sub: 'com alguma pendência', c: '#E8621A', icon: Users },
+          { l: 'Pendências', v: kpi.total, sub: `${kpi.colab} colaboradores · de ${totalColab} em experiência`, c: '#0D2B6B', icon: ClipboardCheck, sit: null },
+          { l: 'Atrasadas', v: kpi.atrasada, sub: 'passaram do prazo', c: COR_SIT.atrasada, icon: AlertTriangle, sit: 'atrasada' as const },
+          { l: `Vencem em ≤ ${DIAS_ALERTA} dias`, v: kpi.alerta, sub: 'em alerta', c: '#C98A0E', icon: BellRing, sit: 'alerta' as const },
+          { l: 'No prazo', v: kpi.prazo, sub: `mais de ${DIAS_ALERTA} dias`, c: '#0D2B6B', icon: CalendarClock, sit: 'prazo' as const },
+          { l: 'Colaboradores', v: kpi.colab, sub: 'com alguma pendência', c: '#E8621A', icon: Users, sit: null },
         ].map((k) => (
-          <ConectaCard key={k.l}>
-            <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.22em] text-conecta-muted font-semibold">
-              <k.icon className="h-3.5 w-3.5" style={{ color: k.c }} /> {k.l}
-            </div>
-            <div className="mt-1 font-display text-3xl font-extrabold tabular-nums" style={{ color: k.c }}>{k.v}</div>
-            <div className="text-[11px] text-conecta-muted">{k.sub}</div>
-          </ConectaCard>
+          <CartaoFiltro
+            key={k.l}
+            cor={k.c}
+            ativo={k.sit != null && filtros.situacao === LABEL_SIT[k.sit]}
+            onClick={k.sit ? () => alternar('situacao', LABEL_SIT[k.sit]) : undefined}
+          >
+            <ConectaCard className="h-full">
+              <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.22em] text-conecta-muted font-semibold">
+                <k.icon className="h-3.5 w-3.5" style={{ color: k.c }} /> {k.l}
+              </div>
+              <div className="mt-1 font-display text-3xl font-extrabold tabular-nums" style={{ color: k.c }}>{k.v}</div>
+              <div className="text-[11px] text-conecta-muted">{k.sub}</div>
+            </ConectaCard>
+          </CartaoFiltro>
         ))}
       </div>
       {/* Pendências por CD */}

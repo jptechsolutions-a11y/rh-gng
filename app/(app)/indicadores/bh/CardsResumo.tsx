@@ -46,14 +46,14 @@ function Kpi({
   );
 }
 
-export function CardsResumo({ r }: { r: Resumo }) {
+export function CardsResumo({ r, verValores = true }: { r: Resumo; verValores?: boolean }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div className={`grid grid-cols-2 gap-3 ${verValores ? 'md:grid-cols-3 lg:grid-cols-5' : 'md:grid-cols-2'}`}>
       <Kpi icon={Users}       label="Colaboradores"        value={r.colaboradores.toLocaleString('pt-BR')} color="orange" />
       <Kpi icon={Clock}       label="Total de horas"       value={formatHoras(r.totalHoras)}               color="navy" />
-      <Kpi icon={Wallet}      label="Valor base"           value={formatBRL(r.valorTotal)}                  color="navy" />
-      <Kpi icon={Receipt}     label="Encargos (44%)"       value={formatBRL(r.encargos)}                    color="rose" />
-      <Kpi icon={TrendingUp}  label="Total a pagar"        value={formatBRL(r.valorComEncargos)}            color="emerald" />
+      {verValores && <Kpi icon={Wallet}      label="Valor base"           value={formatBRL(r.valorTotal)}                  color="navy" />}
+      {verValores && <Kpi icon={Receipt}     label="Encargos (44%)"       value={formatBRL(r.encargos)}                    color="rose" />}
+      {verValores && <Kpi icon={TrendingUp}  label="Total a pagar"        value={formatBRL(r.valorComEncargos)}            color="emerald" />}
     </div>
   );
 }

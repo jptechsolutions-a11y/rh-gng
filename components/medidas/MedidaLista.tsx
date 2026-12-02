@@ -210,10 +210,21 @@ export function MedidaLista({ solicitacoes, podeGerir }: { solicitacoes: Solicit
   const casa = (m: SolicitacaoMedida, ignorar?: Dim) =>
     (Object.keys(filtros) as Dim[]).every((d) => d === ignorar || !filtros[d] || valor[d](m) === filtros[d]);
 
+  // Cada seletor lista só o que existe com os OUTROS filtros aplicados (o valor escolhido sempre continua na lista).
   const opcoes = useMemo(() => {
-    const unicos = (d: Dim) => Array.from(new Set(solicitacoes.map(valor[d]))).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
-    return { filial: unicos('filial'), solicitante: unicos('solicitante') };
-  }, [solicitacoes]);
+    const unicos = (d: Dim) => {
+      const l = Array.from(new Set(solicitacoes.filter((m) => casa(m, d)).map(valor[d])));
+      if (filtros[d] && !l.includes(filtros[d]!)) l.push(filtros[d]!);
+      return l.sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+    };
+    const presentes = (d: Dim) => new Set(solicitacoes.filter((m) => casa(m, d)).map(valor[d]));
+    const so = (d: Dim, rotulos: string[]) => { const p = presentes(d); return rotulos.filter((r) => p.has(r) || filtros[d] === r); };
+    return {
+      filial: unicos('filial'), solicitante: unicos('solicitante'),
+      status: so('status', STATUS_MEDIDA.map((x) => x.rotulo)),
+      tipo: so('tipo', TIPOS_MEDIDA.map((x) => x.rotulo)),
+    };
+  }, [solicitacoes, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const contagem = useMemo(() => {
     const c: Record<string, number> = {};
@@ -262,8 +273,8 @@ export function MedidaLista({ solicitacoes, podeGerir }: { solicitacoes: Solicit
           <PainelFiltros
             campos={[
               { id: 'filial', rotulo: 'Filial', valor: filtros.filial ?? '', opcoes: opcoes.filial.map((v) => ({ valor: v })), onChange: (v) => definir('filial', v) },
-              { id: 'status', rotulo: 'Situação', valor: filtros.status ?? '', opcoes: STATUS_MEDIDA.map((x) => ({ valor: x.rotulo })), onChange: (v) => definir('status', v) },
-              { id: 'tipo', rotulo: 'Tipo', valor: filtros.tipo ?? '', opcoes: TIPOS_MEDIDA.map((x) => ({ valor: x.rotulo })), generoMasculino: true, onChange: (v) => definir('tipo', v) },
+              { id: 'status', rotulo: 'Situação', valor: filtros.status ?? '', opcoes: opcoes.status.map((v) => ({ valor: v })), onChange: (v) => definir('status', v) },
+              { id: 'tipo', rotulo: 'Tipo', valor: filtros.tipo ?? '', opcoes: opcoes.tipo.map((v) => ({ valor: v })), generoMasculino: true, onChange: (v) => definir('tipo', v) },
               { id: 'solicitante', rotulo: 'Solicitante', valor: filtros.solicitante ?? '', opcoes: opcoes.solicitante.map((v) => ({ valor: v })), generoMasculino: true, onChange: (v) => definir('solicitante', v) },
             ]}
             busca={busca}

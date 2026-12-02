@@ -7,6 +7,7 @@ import {
   Search, ShieldAlert, UserCog, Users, X, Briefcase,
 } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
+import { CartaoFiltro } from '@/components/ui/cartao-filtro';
 import { VagasRankingBars } from '@/components/vagas/VagasRankingBars';
 import { EpiStackedBars, COR_STATUS, type StackItem } from './EpiStackedBars';
 import { STATUS_LABEL, type EpiRow, type StatusEpi } from '@/lib/epi/tipos';
@@ -86,21 +87,26 @@ export function EpiDashboard({ rows, atualizadoEm }: { rows: EpiRow[]; atualizad
 
   const opcoes = useMemo(() => {
     const o = {} as Record<Dim, string[]>;
+    // Cada seletor lista só o que existe com os OUTROS filtros aplicados (o valor escolhido sempre continua na lista).
     for (const d of SELECTS) {
-      o[d] = Array.from(new Set(rows.map((r) => valor[d](r)!))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const l = Array.from(new Set(para(d).map((r) => valor[d](r)!)));
+      if (filtros[d] && !l.includes(filtros[d]!)) l.push(filtros[d]!);
+      o[d] = l.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     }
     return o;
-  }, [rows]);
+  }, [rows, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kpi = useMemo(() => {
-    const k = { total: filtradas.length, regular: 0, trocar: 0, sem: 0 };
-    for (const r of filtradas) {
+    // Os cartões de status ignoram o filtro de status, para dar para ver os outros números ao clicar em um.
+    const base = para('status');
+    const k = { total: filtradas.length, base: base.length, regular: 0, trocar: 0, sem: 0 };
+    for (const r of base) {
       if (r.status === 'REGULAR') k.regular++;
       else if (r.status === 'TROCAR') k.trocar++;
       else k.sem++;
     }
     return { ...k, colab: new Set(filtradas.map((r) => r.chapa)).size };
-  }, [filtradas]);
+  }, [rows, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const g = useMemo(() => {
     const status = (['REGULAR', 'TROCAR', 'SEM_EMPRESTIMO'] as StatusEpi[]).map((s) => ({
@@ -213,19 +219,26 @@ export function EpiDashboard({ rows, atualizadoEm }: { rows: EpiRow[]; atualizad
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { l: 'Colaboradores', v: kpi.colab, sub: `${kpi.total} EPIs exigidos`, c: '#0D2B6B', icon: Users },
-          { l: 'EPIs regulares', v: kpi.regular, sub: `${pct(kpi.regular, kpi.total)}% do exigido`, c: COR_STATUS.regular, icon: HardHat },
-          { l: 'A trocar', v: kpi.trocar, sub: `${pct(kpi.trocar, kpi.total)}% do exigido`, c: '#C98A0E', icon: AlertTriangle },
-          { l: 'Sem empréstimo', v: kpi.sem, sub: `${pct(kpi.sem, kpi.total)}% do exigido`, c: COR_STATUS.sem, icon: ShieldAlert },
-          { l: 'Cobertura regular', v: `${pct(kpi.regular, kpi.total)}%`, sub: 'regular ÷ exigido', c: '#E8621A', icon: Activity },
+          { l: 'Colaboradores', v: kpi.colab, sub: `${kpi.total} EPIs exigidos`, c: '#0D2B6B', icon: Users, st: null },
+          { l: 'EPIs regulares', v: kpi.regular, sub: `${pct(kpi.regular, kpi.base)}% do exigido`, c: COR_STATUS.regular, icon: HardHat, st: 'REGULAR' as const },
+          { l: 'A trocar', v: kpi.trocar, sub: `${pct(kpi.trocar, kpi.base)}% do exigido`, c: '#C98A0E', icon: AlertTriangle, st: 'TROCAR' as const },
+          { l: 'Sem empréstimo', v: kpi.sem, sub: `${pct(kpi.sem, kpi.base)}% do exigido`, c: COR_STATUS.sem, icon: ShieldAlert, st: 'SEM_EMPRESTIMO' as const },
+          { l: 'Cobertura regular', v: `${pct(kpi.regular, kpi.base)}%`, sub: 'regular ÷ exigido', c: '#E8621A', icon: Activity, st: null },
         ].map((k) => (
-          <ConectaCard key={k.l}>
-            <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.22em] text-conecta-muted font-semibold">
-              <k.icon className="h-3.5 w-3.5" style={{ color: k.c }} /> {k.l}
-            </div>
-            <div className="mt-1 font-display text-3xl font-extrabold tabular-nums" style={{ color: k.c }}>{k.v}</div>
-            <div className="text-[11px] text-conecta-muted">{k.sub}</div>
-          </ConectaCard>
+          <CartaoFiltro
+            key={k.l}
+            cor={k.c}
+            ativo={k.st != null && filtros.status === k.st}
+            onClick={k.st ? () => alternar('status', k.st) : undefined}
+          >
+            <ConectaCard className="h-full">
+              <div className="flex items-center gap-2 text-[10px] font-display uppercase tracking-[0.22em] text-conecta-muted font-semibold">
+                <k.icon className="h-3.5 w-3.5" style={{ color: k.c }} /> {k.l}
+              </div>
+              <div className="mt-1 font-display text-3xl font-extrabold tabular-nums" style={{ color: k.c }}>{k.v}</div>
+              <div className="text-[11px] text-conecta-muted">{k.sub}</div>
+            </ConectaCard>
+          </CartaoFiltro>
         ))}
       </div>
 

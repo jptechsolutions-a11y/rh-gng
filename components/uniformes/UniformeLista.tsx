@@ -269,10 +269,19 @@ export function UniformeLista({ solicitacoes, admin }: { solicitacoes: Solicitac
   const casa = (s: SolicitacaoUniforme, ignorar?: Dim) =>
     (Object.keys(filtros) as Dim[]).every((d) => d === ignorar || !filtros[d] || valor[d](s) === filtros[d]);
 
+  // Cada seletor lista só o que existe com os OUTROS filtros aplicados (o valor escolhido sempre continua na lista).
   const opcoes = useMemo(() => {
-    const unicos = (d: Dim) => Array.from(new Set(solicitacoes.map(valor[d]))).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
-    return { filial: unicos('filial'), item: unicos('item'), solicitante: unicos('solicitante') };
-  }, [solicitacoes]);
+    const unicos = (d: Dim) => {
+      const l = Array.from(new Set(solicitacoes.filter((s) => casa(s, d)).map(valor[d])));
+      if (filtros[d] && !l.includes(filtros[d]!)) l.push(filtros[d]!);
+      return l.sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+    };
+    const presentes = new Set(solicitacoes.filter((s) => casa(s, 'status')).map(valor.status));
+    return {
+      filial: unicos('filial'), item: unicos('item'), solicitante: unicos('solicitante'),
+      status: STATUS_UNIFORME.map((x) => x.rotulo).filter((r) => presentes.has(r) || filtros.status === r),
+    };
+  }, [solicitacoes, filtros]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Contagem por situação respeita os outros filtros (menos o da própria situação).
   const contagem = useMemo(() => {
@@ -335,7 +344,7 @@ export function UniformeLista({ solicitacoes, admin }: { solicitacoes: Solicitac
           <PainelFiltros
             campos={[
               { id: 'filial', rotulo: 'Filial', valor: filtros.filial ?? '', opcoes: opcoes.filial.map((v) => ({ valor: v })), onChange: (v) => definir('filial', v) },
-              { id: 'status', rotulo: 'Situação', valor: filtros.status ?? '', opcoes: STATUS_UNIFORME.map((x) => ({ valor: x.rotulo })), onChange: (v) => definir('status', v) },
+              { id: 'status', rotulo: 'Situação', valor: filtros.status ?? '', opcoes: opcoes.status.map((v) => ({ valor: v })), onChange: (v) => definir('status', v) },
               { id: 'item', rotulo: 'Item', valor: filtros.item ?? '', opcoes: opcoes.item.map((v) => ({ valor: v })), generoMasculino: true, onChange: (v) => definir('item', v) },
               { id: 'solicitante', rotulo: 'Solicitante', valor: filtros.solicitante ?? '', opcoes: opcoes.solicitante.map((v) => ({ valor: v })), generoMasculino: true, onChange: (v) => definir('solicitante', v) },
             ]}

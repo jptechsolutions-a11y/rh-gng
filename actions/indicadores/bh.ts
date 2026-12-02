@@ -93,6 +93,8 @@ export type DadosBH = {
   porFilial: ResumoFilial[];
   detalhado: DetalhadoRow[];
   filtros: { funcoes: string[]; secoes: string[] };
+  /** Valores em R$ (a pagar, encargos) só para admin e filial; os demais perfis recebem apenas horas. */
+  verValores: boolean;
 };
 
 export async function getDadosBH(): Promise<DadosBH> {
@@ -102,12 +104,20 @@ export async function getDadosBH(): Promise<DadosBH> {
   // Detalhamento (cards, tabela própria): restrito ao recorte do usuário.
   const escopoDet = getFiliaisVisiveis(s);
 
-  const atualGlobal    = await fetchSnapshotRows(schema.bhSnapshotAtual, escopoRanking);
-  const anteriorGlobal = await fetchSnapshotRows(schema.bhSnapshotAnterior, escopoRanking);
+  // Valores pagos só para admin e usuário de filial. Para os demais perfis (regional, nacional, gestor)
+  // o valor é zerado AQUI, antes de ir para a tela, para nunca chegar ao navegador.
+  const verValores = s.perfil === 'admin' || s.perfil === 'filial';
+  const protegido = async (table: typeof schema.bhSnapshotAtual | typeof schema.bhSnapshotAnterior, escopo: string[] | null) => {
+    const rows = await fetchSnapshotRows(table, escopo);
+    return verValores ? rows : rows.map((r) => ({ ...r, valorPgto: 0 }));
+  };
+
+  const atualGlobal    = await protegido(schema.bhSnapshotAtual, escopoRanking);
+  const anteriorGlobal = await protegido(schema.bhSnapshotAnterior, escopoRanking);
 
   const mesmoEscopo = escopoRanking === escopoDet;
-  const atualDet    = mesmoEscopo ? atualGlobal    : await fetchSnapshotRows(schema.bhSnapshotAtual, escopoDet);
-  const anteriorDet = mesmoEscopo ? anteriorGlobal : await fetchSnapshotRows(schema.bhSnapshotAnterior, escopoDet);
+  const atualDet    = mesmoEscopo ? atualGlobal    : await protegido(schema.bhSnapshotAtual, escopoDet);
+  const anteriorDet = mesmoEscopo ? anteriorGlobal : await protegido(schema.bhSnapshotAnterior, escopoDet);
 
   const metaRow = await db
     .select({ ts: schema.bhMeta.ultimaAtualizacao, nome: schema.admins.nome })
@@ -131,5 +141,6 @@ export async function getDadosBH(): Promise<DadosBH> {
     porFilial:  agregarResumoPorFilial(atualGlobal, anteriorGlobal),
     detalhado,
     filtros: { funcoes, secoes },
+    verValores,
   };
 }

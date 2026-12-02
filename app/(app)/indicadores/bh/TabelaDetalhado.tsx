@@ -66,6 +66,7 @@ export function TabelaDetalhado({
   filialId: filialIdProp, setFilialId: setFilialIdProp,
   faixa: faixaProp, setFaixa: setFaixaProp,
   mostrarFilialFiltro = false,
+  verValores = true,
 }: {
   rows: DetalhadoRow[];
   secoes: string[];
@@ -80,6 +81,8 @@ export function TabelaDetalhado({
   faixa?: FaixaHoras;
   setFaixa?: (v: FaixaHoras) => void;
   mostrarFilialFiltro?: boolean;
+  /** Mostra a coluna de valor a pagar (só admin e filial). */
+  verValores?: boolean;
 }) {
   const [funcaoLocal, setFuncaoLocal] = useState('');
   const [secaoLocal, setSecaoLocal] = useState('');
@@ -235,7 +238,7 @@ export function TabelaDetalhado({
                 <ThSort campo="filial" atual={ordenarPor} dir={ordenarDir} onClick={handleSort}>Filial</ThSort>
               )}
               <ThSort campo="funcao" atual={ordenarPor} dir={ordenarDir} onClick={handleSort}>Função</ThSort>
-              <ThSort campo="total"    atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Total a pagar</ThSort>
+              {verValores && <ThSort campo="total"    atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Total a pagar</ThSort>}
               <ThSort campo="saldoAnterior" atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Saldo anterior</ThSort>
               <ThSort campo="horas"  atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Saldo atual</ThSort>
               <ThSort campo="negativo" atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Saldo negativo</ThSort>
@@ -262,11 +265,13 @@ export function TabelaDetalhado({
                   <td className="text-conecta-muted text-[12px]">{r.filialCodigo ?? r.filialNome ?? '—'}</td>
                 )}
                 <td className="text-conecta-muted">{r.funcao ?? '—'}</td>
-                <td className="text-right">
-                  <span className="font-display font-bold text-conecta-accent tabular-nums">
-                    {formatBRL(r.valorComEncargos)}
-                  </span>
-                </td>
+                {verValores && (
+                  <td className="text-right">
+                    <span className="font-display font-bold text-conecta-accent tabular-nums">
+                      {formatBRL(r.valorComEncargos)}
+                    </span>
+                  </td>
+                )}
                 <td className="text-right text-conecta-muted tabular-nums">
                   {r.saldoAnterior == null ? '—' : formatHoras(r.saldoAnterior)}
                 </td>

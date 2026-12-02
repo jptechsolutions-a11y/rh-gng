@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  agregarResumo, top5Por, agregarResumoPorFilial, montarDetalhado,
+  agregarResumo, top5Por, agregarResumoPorFilial, montarDetalhado, filtrarPorFaixa,
   type SnapshotRow,
 } from '../bh-queries';
 
 const row = (over: Partial<SnapshotRow> = {}): SnapshotRow => ({
   filialId: 'f1', filialNome: 'Filial 1', filialCodigo: '1',
   chapa: '001', nome: 'Ana', funcao: 'CONFERENTE', secao: 'RECEB',
-  horasDecimal: 10, valorPgto: 100, ...over,
+  horasDecimal: 10, horasNegativo: 0, valorPgto: 100, ...over,
 });
 
 describe('agregarResumo', () => {
@@ -71,4 +71,20 @@ describe('montarDetalhado', () => {
     expect(B.saldoAnterior).toBeNull();
     expect(B.novo).toBe(true);
   });
+});
+
+describe('filtrarPorFaixa', () => {
+  const rows = [
+    row({ chapa: 'a', horasDecimal: 30 }),
+    row({ chapa: 'b', horasDecimal: 30.5 }),
+    row({ chapa: 'c', horasDecimal: 61 }),
+    row({ chapa: 'd', horasDecimal: 95 }),
+    row({ chapa: 'e', horasDecimal: 0, horasNegativo: -4.5 }),
+  ];
+  const ids = (f: Parameters<typeof filtrarPorFaixa>[1]) => filtrarPorFaixa(rows, f).map((r) => r.chapa);
+  it('sem faixa devolve tudo', () => expect(ids('')).toHaveLength(5));
+  it('acima de 30h é estritamente maior (30:00 não entra)', () => expect(ids('30')).toEqual(['b', 'c', 'd']));
+  it('acima de 60h', () => expect(ids('60')).toEqual(['c', 'd']));
+  it('acima de 90h', () => expect(ids('90')).toEqual(['d']));
+  it('saldo negativo', () => expect(ids('negativo')).toEqual(['e']));
 });

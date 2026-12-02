@@ -16,6 +16,7 @@ export async function fetchSnapshotRows(
       funcao: table.funcao,
       secao: table.secao,
       horasDecimal: sql<string>`${table.horasDecimal}`,
+      horasNegativo: sql<string>`${table.horasNegativo}`,
       valorPgto: sql<string>`${table.valorPgto}`,
     })
     .from(table)
@@ -36,6 +37,7 @@ export async function fetchSnapshotRows(
     funcao: r.funcao,
     secao: r.secao,
     horasDecimal: Number(r.horasDecimal),
+    horasNegativo: Number(r.horasNegativo),
     valorPgto: Number(r.valorPgto),
   }));
 }

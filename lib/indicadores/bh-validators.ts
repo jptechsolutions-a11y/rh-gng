@@ -15,6 +15,7 @@ export const BHRowSchema = z.object({
   funcao: z.string().nullable(),
   secao: z.string().nullable(),
   horasDecimal: z.number().nonnegative(),
+  horasNegativo: z.number().max(0),
   valorPgto: z.number().nonnegative(),
   situacao: z.string().nullable(),
 });

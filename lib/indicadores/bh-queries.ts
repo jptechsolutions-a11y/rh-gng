@@ -12,6 +12,8 @@ export type SnapshotRow = {
   funcao: string | null;
   secao: string | null;
   horasDecimal: number;
+  /** Saldo negativo (<= 0). */
+  horasNegativo: number;
   valorPgto: number;
 };
 
@@ -119,6 +121,16 @@ export function montarDetalhado(atual: SnapshotRow[], anterior: SnapshotRow[]): 
       novo: prev == null,
     };
   });
+}
+
+/** Faixas do filtro de saldo: acima de 30/60/90 h (saldo atual) ou com saldo negativo. */
+export type FaixaHoras = '' | '30' | '60' | '90' | 'negativo';
+
+export function filtrarPorFaixa<T extends Pick<SnapshotRow, 'horasDecimal' | 'horasNegativo'>>(rows: T[], faixa: FaixaHoras): T[] {
+  if (!faixa) return rows;
+  if (faixa === 'negativo') return rows.filter((r) => r.horasNegativo < 0);
+  const min = Number(faixa);
+  return rows.filter((r) => r.horasDecimal > min);
 }
 
 function round2(n: number) { return Math.round(n * 100) / 100; }

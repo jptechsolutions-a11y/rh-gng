@@ -82,15 +82,34 @@ describe('parseBHWorkbook', () => {
     expect(out.warnings).toHaveLength(0);
   });
 
-  it('não usa TOTAL_NEGATIVO no horasDecimal (apenas TOTAL_EM_HORA)', () => {
+  it('TOTAL_NEGATIVO vai para horasNegativo (<= 0) e não altera horasDecimal', () => {
     const a = [...baseRow]; a[7] = '00:00'; a[8] = -2.85;
     const b = [...baseRow]; b[7] = '05:00'; b[8] = -10; b[3] = '00000002'; b[4] = 'OUTRO';
-    const wb = workbookFromRows([BH_HEADER as unknown as string[], a, b]);
+    const c = [...baseRow]; c[8] = '-03:30'; c[3] = '00000003'; c[4] = 'TERCEIRO';
+    const d = [...baseRow]; d[8] = ''; d[3] = '00000004'; d[4] = 'QUARTO';
+    const wb = workbookFromRows([BH_HEADER as unknown as string[], a, b, c, d]);
     const out = parseBHWorkbook(wb);
     expect(out.rows[0]?.horasDecimal).toBe(0);
+    expect(out.rows[0]?.horasNegativo).toBe(-2.85);
     expect(out.rows[1]?.horasDecimal).toBe(5);
-    // BHRow não tem campo "negativo" — confirma que TOTAL_NEGATIVO não está no shape
-    expect(Object.keys(out.rows[0]!)).not.toContain('totalNegativo');
+    expect(out.rows[1]?.horasNegativo).toBe(-10);
+    expect(out.rows[2]?.horasNegativo).toBe(-3.5);
+    expect(out.rows[3]?.horasNegativo).toBe(0);
+  });
+
+  it('TOTAL_NEGATIVO positivo ou zero vira sempre <= 0', () => {
+    const a = [...baseRow]; a[8] = 4;
+    const wb = workbookFromRows([BH_HEADER as unknown as string[], baseRow, a]);
+    const out = parseBHWorkbook(wb);
+    expect(out.rows[0]?.horasNegativo).toBe(0);
+    expect(out.rows[1]?.horasNegativo).toBe(-4);
+  });
+
+  it('gera warning em TOTAL_NEGATIVO ilegível', () => {
+    const a = [...baseRow]; a[8] = 'xx';
+    const out = parseBHWorkbook(workbookFromRows([BH_HEADER as unknown as string[], a, baseRow]));
+    expect(out.rows).toHaveLength(1);
+    expect(out.warnings[0]?.motivo).toMatch(/negativo/i);
   });
 
   it('preserva leading zeros quando CHAPA vem como número do Excel', () => {

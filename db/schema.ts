@@ -290,6 +290,8 @@ const bhSnapshotColumns = {
   regional: text('regional'),
   bandeira: text('bandeira'),
   horasDecimal: numeric('horas_decimal', { precision: 10, scale: 2 }).notNull(),
+  // Saldo negativo (TOTAL_NEGATIVO da planilha), guardado como valor <= 0.
+  horasNegativo: numeric('horas_negativo', { precision: 10, scale: 2 }).notNull().default('0'),
   valorPgto: numeric('valor_pgto', { precision: 12, scale: 2 }).notNull().default('0'),
   situacao: text('situacao'),
 } as const;

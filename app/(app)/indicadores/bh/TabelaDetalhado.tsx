@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { DetalhadoRow } from '@/lib/indicadores/bh-queries';
+import type { DetalhadoRow, FaixaHoras } from '@/lib/indicadores/bh-queries';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
 import { Input } from '@/components/ui/input';
 import { formatBRL, formatHoras } from './variacao';
@@ -28,7 +28,7 @@ const selectClass =
 const inputClass =
   'border-conecta-primary/15 focus-visible:ring-conecta-accent/30 focus-visible:border-conecta-accent';
 
-type OrdenarPor = 'chapa' | 'nome' | 'filial' | 'funcao' | 'valor' | 'encargos' | 'total' | 'saldoAnterior' | 'horas' | 'variacao';
+type OrdenarPor = 'chapa' | 'nome' | 'filial' | 'funcao' | 'valor' | 'encargos' | 'total' | 'saldoAnterior' | 'horas' | 'negativo' | 'variacao';
 type OrdenarDir = 'desc' | 'asc';
 
 function ThSort({
@@ -64,6 +64,7 @@ export function TabelaDetalhado({
   funcao: funcaoProp, setFuncao: setFuncaoProp,
   secao: secaoProp, setSecao: setSecaoProp,
   filialId: filialIdProp, setFilialId: setFilialIdProp,
+  faixa: faixaProp, setFaixa: setFaixaProp,
   mostrarFilialFiltro = false,
 }: {
   rows: DetalhadoRow[];
@@ -76,6 +77,8 @@ export function TabelaDetalhado({
   setSecao?: (v: string) => void;
   filialId?: string;
   setFilialId?: (v: string) => void;
+  faixa?: FaixaHoras;
+  setFaixa?: (v: FaixaHoras) => void;
   mostrarFilialFiltro?: boolean;
 }) {
   const [funcaoLocal, setFuncaoLocal] = useState('');
@@ -87,6 +90,9 @@ export function TabelaDetalhado({
   const setSecao = setSecaoProp ?? setSecaoLocal;
   const filialId = filialIdProp ?? filialIdLocal;
   const setFilialId = setFilialIdProp ?? setFilialIdLocal;
+  const [faixaLocal, setFaixaLocal] = useState<FaixaHoras>('');
+  const faixa = faixaProp ?? faixaLocal;
+  const setFaixa = setFaixaProp ?? setFaixaLocal;
   const [busca, setBusca] = useState('');
   const [ordenarPor, setOrdenarPor] = useState<OrdenarPor>('horas');
   const [ordenarDir, setOrdenarDir] = useState<OrdenarDir>('desc');
@@ -96,7 +102,8 @@ export function TabelaDetalhado({
       setOrdenarDir((d) => (d === 'desc' ? 'asc' : 'desc'));
     } else {
       setOrdenarPor(campo);
-      setOrdenarDir(campo === 'chapa' || campo === 'nome' || campo === 'filial' || campo === 'funcao' ? 'asc' : 'desc');
+      // 'negativo': mais negativo primeiro (ordem crescente)
+      setOrdenarDir(campo === 'chapa' || campo === 'nome' || campo === 'filial' || campo === 'funcao' || campo === 'negativo' ? 'asc' : 'desc');
     }
   }
 
@@ -117,6 +124,7 @@ export function TabelaDetalhado({
       if (funcao && r.funcao !== funcao) return false;
       if (secao && r.secao !== secao) return false;
       if (filialId && r.filialId !== filialId) return false;
+      if (faixa === 'negativo' ? r.horasNegativo >= 0 : faixa && r.horasDecimal <= Number(faixa)) return false;
       if (q && !r.nome.toLowerCase().includes(q) && !r.chapa.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -134,11 +142,12 @@ export function TabelaDetalhado({
         case 'total':         return (a.valorComEncargos - b.valorComEncargos) * mult;
         case 'saldoAnterior': return ((a.saldoAnterior ?? 0) - (b.saldoAnterior ?? 0)) * mult;
         case 'horas':         return (a.horasDecimal - b.horasDecimal) * mult;
+        case 'negativo':      return (a.horasNegativo - b.horasNegativo) * mult;
         case 'variacao':      return (a.variacao.delta - b.variacao.delta) * mult;
       }
     });
     return arr;
-  }, [rows, funcao, secao, filialId, busca, ordenarPor, ordenarDir]);
+  }, [rows, funcao, secao, filialId, faixa, busca, ordenarPor, ordenarDir]);
 
   return (
     <ConectaCard noPadding>
@@ -149,7 +158,7 @@ export function TabelaDetalhado({
           action={
             <button
               type="button"
-              onClick={() => { setFuncao(''); setSecao(''); setBusca(''); setFilialId(''); }}
+              onClick={() => { setFuncao(''); setSecao(''); setBusca(''); setFilialId(''); setFaixa(''); }}
               className="text-[11px] font-display font-semibold uppercase tracking-[0.18em] text-conecta-muted hover:text-conecta-accent transition-colors"
             >
               Limpar
@@ -192,6 +201,18 @@ export function TabelaDetalhado({
             <option value="">Seção: todas</option>
             {secoes.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
+          <select
+            className={selectClass}
+            value={faixa}
+            onChange={(e) => setFaixa(e.target.value as FaixaHoras)}
+            aria-label="Faixa de saldo de horas"
+          >
+            <option value="">Saldo de horas: todos</option>
+            <option value="30">Acima de 30 horas</option>
+            <option value="60">Acima de 60 horas</option>
+            <option value="90">Acima de 90 horas</option>
+            <option value="negativo">Com saldo negativo</option>
+          </select>
           <div className={`relative ${mostrarFilialFiltro ? 'md:col-span-2 lg:col-span-3' : 'md:col-span-2 lg:col-span-3'}`}>
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-conecta-accent pointer-events-none" />
             <Input
@@ -217,6 +238,7 @@ export function TabelaDetalhado({
               <ThSort campo="total"    atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Total a pagar</ThSort>
               <ThSort campo="saldoAnterior" atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Saldo anterior</ThSort>
               <ThSort campo="horas"  atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Saldo atual</ThSort>
+              <ThSort campo="negativo" atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Saldo negativo</ThSort>
               <ThSort campo="variacao" atual={ordenarPor} dir={ordenarDir} onClick={handleSort} align="right">Variação</ThSort>
             </tr>
           </thead>
@@ -252,6 +274,11 @@ export function TabelaDetalhado({
                   <span className="font-display font-semibold text-conecta-primary tabular-nums">
                     {formatHoras(r.horasDecimal)}
                   </span>
+                </td>
+                <td className="text-right tabular-nums">
+                  {r.horasNegativo < 0
+                    ? <span className="font-display font-semibold text-red-700">{formatHoras(r.horasNegativo)}</span>
+                    : <span className="text-conecta-muted">—</span>}
                 </td>
                 <td className="text-right">
                   <CelulaVariacao v={r.variacao} />

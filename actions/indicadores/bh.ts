@@ -47,6 +47,7 @@ export async function importarBH(formData: FormData): Promise<ImportarBHResult> 
       regional: r.regional,
       bandeira: r.bandeira,
       horasDecimal: r.horasDecimal.toFixed(2),
+      horasNegativo: r.horasNegativo.toFixed(2),
       valorPgto: r.valorPgto.toFixed(2),
       situacao: r.situacao,
     };

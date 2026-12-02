@@ -9,7 +9,7 @@ import { TabelaResumoFilial } from './TabelaResumoFilial';
 import { TabelaDetalhado } from './TabelaDetalhado';
 import { ImportarBHDialog } from './ImportarBHDialog';
 import { SubTabs } from '@/components/ui/sub-tabs';
-import { agregarResumo, top5Por, type ResumoFilial } from '@/lib/indicadores/bh-queries';
+import { agregarResumo, top5Por, filtrarPorFaixa, type FaixaHoras, type ResumoFilial } from '@/lib/indicadores/bh-queries';
 import { calcVariacao } from './variacao';
 
 function round2(n: number) { return Math.round(n * 100) / 100; }
@@ -21,9 +21,11 @@ export function BancoHorasView({ dados, podeImportar, multiFilial }: { dados: Da
   const [funcao, setFuncao] = useState('');
   const [secao, setSecao] = useState('');
   const [filialId, setFilialId] = useState('');
+  const [faixa, setFaixa] = useState<FaixaHoras>('');
   const [subTab, setSubTab] = useState<'indicadores' | 'detalhado'>('indicadores');
 
-  const filtroAtivo = !!(funcao || secao || filialId);
+  const filtroAtivo = !!(funcao || secao || filialId || faixa);
+  const faixaLabel: Record<Exclude<FaixaHoras, ''>, string> = { '30': 'Acima de 30 h', '60': 'Acima de 60 h', '90': 'Acima de 90 h', negativo: 'Negativo' };
 
   const filiaisDisponiveis = useMemo(() => {
     const m = new Map<string, string>();
@@ -39,13 +41,13 @@ export function BancoHorasView({ dados, podeImportar, multiFilial }: { dados: Da
 
   const detalhadoFiltrado = useMemo(() => {
     if (!filtroAtivo) return dados.detalhado;
-    return dados.detalhado.filter((r) => {
+    return filtrarPorFaixa(dados.detalhado, faixa).filter((r) => {
       if (funcao && r.funcao !== funcao) return false;
       if (secao && r.secao !== secao) return false;
       if (filialId && r.filialId !== filialId) return false;
       return true;
     });
-  }, [dados.detalhado, funcao, secao, filialId, filtroAtivo]);
+  }, [dados.detalhado, funcao, secao, filialId, faixa, filtroAtivo]);
 
   const resumoEfetivo = useMemo(
     () => (filtroAtivo ? agregarResumo(detalhadoFiltrado) : dados.resumo),
@@ -138,9 +140,15 @@ export function BancoHorasView({ dados, podeImportar, multiFilial }: { dados: Da
               <button type="button" onClick={() => setSecao('')} className="text-conecta-primary/70 hover:text-conecta-primary">×</button>
             </span>
           )}
+          {faixa && (
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-red-100 text-red-700 font-display font-semibold">
+              Saldo · {faixaLabel[faixa]}
+              <button type="button" onClick={() => setFaixa('')} className="text-red-700/70 hover:text-red-700">×</button>
+            </span>
+          )}
           <button
             type="button"
-            onClick={() => { setFuncao(''); setSecao(''); setFilialId(''); }}
+            onClick={() => { setFuncao(''); setSecao(''); setFilialId(''); setFaixa(''); }}
             className="text-conecta-muted hover:text-conecta-accent text-[11px] font-display uppercase tracking-[0.18em]"
           >
             Limpar tudo
@@ -182,6 +190,8 @@ export function BancoHorasView({ dados, podeImportar, multiFilial }: { dados: Da
           setSecao={setSecao}
           filialId={filialId}
           setFilialId={setFilialId}
+          faixa={faixa}
+          setFaixa={setFaixa}
           filiais={filiaisDisponiveis}
           mostrarFilialFiltro={multiFilial}
         />

@@ -1,8 +1,13 @@
 import { sql } from 'drizzle-orm';
 import {
-  pgTable, uuid, text, boolean, timestamp, integer, numeric, jsonb, date,
+  customType, pgTable, uuid, text, boolean, timestamp, integer, numeric, jsonb, date,
   bigserial, primaryKey, index, uniqueIndex, unique, check, smallint,
 } from 'drizzle-orm/pg-core';
+
+/** Conteúdo binário (arquivos anexados). */
+const bytea = customType<{ data: Buffer; default: false }>({
+  dataType() { return 'bytea'; },
+});
 
 export const filiais = pgTable('filiais', {
   id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
@@ -1017,8 +1022,26 @@ export const medidasSolicitacoes = pgTable('medidas_solicitacoes', {
   decididoEm: timestamp('decidido_em', { withTimezone: true }),
   dataAplicacao: date('data_aplicacao'),
   aplicadoPor: text('aplicado_por'),
+  // Observações de quem deu o retorno: orientações para aplicar a medida (migration 0022)
+  orientacoes: text('orientacoes'),
+  orientacoesPor: text('orientacoes_por'),
+  orientacoesEm: timestamp('orientacoes_em', { withTimezone: true }),
 }, (t) => ({
   statusIdx: index('medidas_status_idx').on(t.status, t.createdAt),
   filialIdx: index('medidas_filial_idx').on(t.filialCodigo),
   chapaIdx: index('medidas_chapa_idx').on(t.chapa),
+}));
+
+// Documento da advertência/suspensão anexado por quem deu o retorno (PDF ou imagem; migration 0022)
+export const medidasAnexos = pgTable('medidas_anexos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  medidaId: uuid('medida_id').notNull().references(() => medidasSolicitacoes.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  nome: text('nome').notNull(),
+  mime: text('mime').notNull(),
+  tamanho: integer('tamanho').notNull(),
+  enviadoPor: text('enviado_por').notNull(),
+  conteudo: bytea('conteudo').notNull(),
+}, (t) => ({
+  medidaIdx: index('medidas_anexos_medida_idx').on(t.medidaId),
 }));

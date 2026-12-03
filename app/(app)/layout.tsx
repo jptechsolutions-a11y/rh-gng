@@ -4,7 +4,8 @@ import { getSession } from '@/lib/auth/session';
 import { gestorPodeAcessar } from '@/lib/modules/gestor';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { MobileNav } from '@/components/layout/MobileNav';
-import { ConectaLogo } from '@/components/brand/ConectaLogo';
+import { HomeButton } from '@/components/layout/HomeButton';
+import { LogoutButton } from '@/components/layout/LogoutButton';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
@@ -27,12 +28,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen">
       <Sidebar perfil={s.perfil} nome={nome} subtitulo={sub} />
       <main className="flex-1 min-w-0 flex flex-col">
+        {/* Celular: barra fixa e enxuta (menu + marca em texto + Início e Sair só com ícone). Sem imagem, para sobrar tela. */}
         <div
-          className="sm:hidden print:hidden flex items-center gap-3 border-b border-slate-100 bg-white px-4 py-3"
+          className="sm:hidden print:hidden sticky top-0 z-30 flex items-center gap-2 border-b border-slate-100 bg-white px-3 py-2"
           suppressHydrationWarning
         >
           <MobileNav perfil={s.perfil} nome={nome} subtitulo={sub} />
-          <ConectaLogo withSubtitle={false} className="scale-90 origin-left" />
+          <span className="min-w-0 flex-1 truncate font-display text-[17px] font-extrabold tracking-tight text-conecta-primary">
+            Conecta <span className="text-conecta-accent">G&amp;G+</span>
+          </span>
+          <HomeButton compact />
+          <LogoutButton compact />
         </div>
         {children}
       </main>

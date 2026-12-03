@@ -32,7 +32,7 @@ export function ConectaCard({
           background: variant === 'orange' ? '#E8621A' : '#0D2B6B',
         }}
       />
-      <div className={noPadding ? '' : 'p-5 sm:p-6'}>{children}</div>
+      <div className={noPadding ? '' : 'p-4 sm:p-6'}>{children}</div>
     </div>
   );
 }

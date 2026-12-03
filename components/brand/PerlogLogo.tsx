@@ -23,18 +23,13 @@ export function PerlogLogo({ className, variant = 'full' }: Props) {
   }
   return (
     <svg viewBox="0 0 160 56" className={cn('h-9 w-auto', className)} role="img" aria-label="Perlog">
-      <defs>
-        <linearGradient id="pl-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F37021" />
-          <stop offset="100%" stopColor="#FF8A3D" />
-        </linearGradient>
-      </defs>
+      {/* Cor sólida: o degradê no texto sai como um bloco laranja ao imprimir/salvar em PDF. */}
       <text
         x="0" y="42"
         fontFamily="Inter, system-ui, sans-serif"
         fontWeight="800"
         fontSize="44"
-        fill="url(#pl-grad)"
+        fill="#F37021"
         fontStyle="italic"
         letterSpacing="-1"
       >Perlog</text>

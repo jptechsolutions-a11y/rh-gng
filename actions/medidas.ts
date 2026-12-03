@@ -10,7 +10,7 @@ import { resolverColaborador } from '@/lib/comite/resolver';
 import { listarMotivosMedida } from '@/lib/medidas/itens';
 import { medidasDoColaborador } from '@/lib/medidas/buscar';
 import {
-  DIAS_SUSPENSAO_MAX, DIAS_SUSPENSAO_MIN, MOTIVO_OUTRO, TIPOS_MEDIDA,
+  DIAS_SUSPENSAO_MAX, DIAS_SUSPENSAO_MIN, MOTIVO_OUTRO, ORIENTACOES_MAX, TIPOS_MEDIDA,
   type ColaboradorMedida, type SolicitacaoMedida,
 } from '@/lib/medidas/tipos';
 
@@ -192,6 +192,44 @@ export async function voltarEtapaMedida(id: string): Promise<Res> {
       case 'recusado': await atualizar(id, { status: 'solicitado', decididoPor: null, decididoEm: null, motivoRecusa: null }); break;
       default: return { ok: false, erro: 'a medida já está na primeira etapa' };
     }
+    return { ok: true };
+  } catch (e) { return falha(e); }
+}
+
+// ---------------------------------------------------------------------------
+// Retorno da solicitação: observações de aplicação e documentos anexados
+// ---------------------------------------------------------------------------
+
+/** Grava (ou limpa) as observações de quem deu o retorno: orientações para aplicar a medida. */
+export async function salvarOrientacoesMedida(id: string, texto: string): Promise<Res> {
+  try {
+    const a = await autorizar(id);
+    if (!a.ok) return a;
+    if (a.l.status === 'recusado') return { ok: false, erro: 'esta solicitação foi recusada' };
+    const t = (texto ?? '').trim();
+    if (t.length > ORIENTACOES_MAX) return { ok: false, erro: `observações longas demais (máx. ${ORIENTACOES_MAX} caracteres)` };
+    await atualizar(id, t
+      ? { orientacoes: t, orientacoesPor: nomeUsuario(a.s), orientacoesEm: new Date() }
+      : { orientacoes: null, orientacoesPor: null, orientacoesEm: null });
+    return { ok: true };
+  } catch (e) { return falha(e); }
+}
+
+/** Remove um documento anexado. */
+export async function removerAnexoMedida(anexoId: string): Promise<Res> {
+  try {
+    const s = await requireSession();
+    const x = schema.medidasAnexos;
+    const [r] = await db
+      .select({ filial: schema.medidasSolicitacoes.filialCodigo })
+      .from(x)
+      .innerJoin(schema.medidasSolicitacoes, eq(schema.medidasSolicitacoes.id, x.medidaId))
+      .where(eq(x.id, anexoId))
+      .limit(1);
+    if (!r) return { ok: false, erro: 'documento não encontrado' };
+    if (!podeGerirFilial(s, r.filial)) return { ok: false, erro: SEM_PERMISSAO_TXT };
+    await db.delete(x).where(eq(x.id, anexoId));
+    caminhos();
     return { ok: true };
   } catch (e) { return falha(e); }
 }

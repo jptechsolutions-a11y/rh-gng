@@ -67,7 +67,31 @@ export interface SolicitacaoMedida {
   decididoEm: string | null;
   dataAplicacao: string | null; // yyyy-mm-dd
   aplicadoPor: string | null;
+  /** Observações de quem deu o retorno: orientações para aplicar a medida. */
+  orientacoes: string | null;
+  orientacoesPor: string | null;
+  orientacoesEm: string | null;
+  /** Documentos anexados (advertência/suspensão) para abrir e imprimir. */
+  anexos: AnexoMedida[];
 }
+
+export interface AnexoMedida {
+  id: string;
+  nome: string;
+  mime: string;
+  tamanho: number;
+  enviadoPor: string;
+  criadoEm: string;
+}
+
+/** Anexos aceitos no retorno da medida. O limite fica abaixo dos 4,5 MB que a hospedagem aceita por envio. */
+export const ANEXO_MIMES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const ANEXO_MAX_BYTES = 4 * 1024 * 1024;
+export const ANEXOS_MAX_POR_MEDIDA = 5;
+export const ORIENTACOES_MAX = 2000;
+
+export const tamanhoLegivel = (b: number): string =>
+  b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 
 /** Texto curto da medida: "Advertência" ou "Suspensão de 3 dias". */
 export const resumoMedida = (m: Pick<SolicitacaoMedida, 'tipo' | 'diasSuspensao'>): string =>

@@ -13,18 +13,18 @@ export function TopBar({
 }) {
   return (
     <header
-      className="print:hidden sticky top-0 z-10 bg-white/85 backdrop-blur px-6 py-4 flex items-center justify-between gap-3"
+      className="print:hidden relative sm:sticky sm:top-0 z-10 bg-white/85 backdrop-blur px-4 py-3 sm:px-6 sm:py-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       style={{
         borderBottom: '1px solid rgba(13, 43, 107, 0.08)',
         boxShadow: '0 1px 12px -4px rgba(13, 43, 107, 0.08)',
       }}
     >
       <div className="min-w-0">
-        <h1 className="font-display text-[20px] lg:text-[22px] font-extrabold text-conecta-primary tracking-tight truncate leading-tight">
+        <h1 className="font-display text-[19px] lg:text-[22px] font-extrabold text-conecta-primary tracking-tight leading-tight sm:truncate">
           {titulo}
         </h1>
         {subtitulo && (
-          <p className="text-[13px] text-conecta-muted truncate mt-0.5">{subtitulo}</p>
+          <p className="text-[13px] text-conecta-muted mt-0.5 sm:truncate">{subtitulo}</p>
         )}
       </div>
 
@@ -38,7 +38,7 @@ export function TopBar({
         }}
       />
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-2 sm:shrink-0">
         {badge && (
           <div
             className="inline-flex items-center gap-2 text-[11px] font-display font-semibold uppercase tracking-[0.12em] text-conecta-primary px-3 py-1.5 rounded-full"
@@ -51,8 +51,11 @@ export function TopBar({
             {badge}
           </div>
         )}
-        <HomeButton />
-        <LogoutButton />
+        {/* No celular, Início e Sair ficam na barra fixa do topo. */}
+        <div className="hidden sm:flex items-center gap-2">
+          <HomeButton />
+          <LogoutButton />
+        </div>
       </div>
     </header>
   );

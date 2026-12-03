@@ -13,7 +13,7 @@ import {
   type ColaboradorMedida, type SolicitacaoMedida,
 } from '@/lib/medidas/tipos';
 
-const inputCls = 'w-full rounded-lg border border-conecta-primary/15 bg-white px-3 py-2.5 text-sm';
+const inputCls = 'w-full min-h-11 rounded-lg border border-conecta-primary/15 bg-white px-3 py-2.5 text-sm';
 const labelCls = 'font-display text-[10px] uppercase tracking-[0.22em] text-conecta-muted font-semibold';
 const DIAS_RAPIDOS = [1, 2, 3, 5, 7, 10, 15, 30];
 const dataBr = (d: string) => d.split('-').reverse().join('/');
@@ -157,7 +157,7 @@ export function MedidaForm({ filiais, solicitante, motivos }: { filiais: FilialO
                 type="button"
                 onClick={() => void buscar()}
                 disabled={buscando}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-conecta-primary text-white px-4 py-2.5 text-[12px] font-display font-semibold uppercase tracking-[0.14em] hover:brightness-110 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-conecta-primary text-white px-4 py-2.5 text-[12px] font-display font-semibold uppercase tracking-[0.14em] hover:brightness-110 disabled:opacity-60"
               >
                 {buscando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Buscar
               </button>
@@ -242,7 +242,7 @@ export function MedidaForm({ filiais, solicitante, motivos }: { filiais: FilialO
                           type="button"
                           onClick={() => setDias(String(d))}
                           aria-pressed={dias === String(d)}
-                          className={`min-w-[3rem] rounded-lg border px-3 py-2 text-sm font-display font-semibold transition-colors ${dias === String(d) ? 'border-conecta-accent bg-conecta-accent text-white' : 'border-conecta-primary/15 bg-white text-conecta-primary hover:border-conecta-accent/50'}`}
+                          className={`min-h-11 min-w-12 rounded-lg border px-3 py-2 text-sm font-display font-semibold transition-colors ${dias === String(d) ? 'border-conecta-accent bg-conecta-accent text-white' : 'border-conecta-primary/15 bg-white text-conecta-primary hover:border-conecta-accent/50'}`}
                         >
                           {d}
                         </button>
@@ -254,7 +254,7 @@ export function MedidaForm({ filiais, solicitante, motivos }: { filiais: FilialO
                         value={dias}
                         onChange={(e) => setDias(e.target.value)}
                         aria-label="Dias de suspensão"
-                        className="w-24 rounded-lg border border-conecta-primary/15 bg-white px-3 py-2 text-sm"
+                        className="min-h-11 w-24 rounded-lg border border-conecta-primary/15 bg-white px-3 py-2 text-sm"
                       />
                     </div>
                   </div>
@@ -304,16 +304,16 @@ export function MedidaForm({ filiais, solicitante, motivos }: { filiais: FilialO
 
               {erro && <div role="alert" className="mt-4 flex items-start gap-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 p-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</div>}
 
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={enviar}
                   disabled={pendente}
-                  className="inline-flex items-center gap-2 rounded-lg bg-conecta-accent text-white px-5 py-3 text-[12px] font-display font-semibold uppercase tracking-[0.14em] hover:brightness-110 disabled:opacity-60"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 sm:w-auto rounded-lg bg-conecta-accent text-white px-5 py-3 text-[12px] font-display font-semibold uppercase tracking-[0.14em] hover:brightness-110 disabled:opacity-60"
                 >
                   {pendente && <Loader2 className="h-4 w-4 animate-spin" />} Enviar solicitação
                 </button>
-                <Link href="/medidas" className="text-sm text-conecta-muted hover:text-conecta-accent underline underline-offset-2">Cancelar</Link>
+                <Link href="/medidas" className="py-2 text-center text-sm text-conecta-muted hover:text-conecta-accent underline underline-offset-2 sm:text-left">Cancelar</Link>
               </div>
             </ConectaCard>
           )}

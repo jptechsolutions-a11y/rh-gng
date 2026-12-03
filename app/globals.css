@@ -14,6 +14,10 @@
     --conecta-light: #F4F6FB;
   }
   html { -webkit-font-smoothing: antialiased; }
+  /* Celular: campos com menos de 16px fazem o iPhone dar zoom ao tocar; 16px evita o pulo da tela. */
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea { font-size: 16px !important; }
+  }
   body { @apply bg-perlog-bg text-foreground font-sans; }
   *:focus-visible { @apply outline-none ring-2 ring-perlog-orange/60 ring-offset-2 ring-offset-white; }
   ::selection { background: rgb(232 98 26 / 0.25); }

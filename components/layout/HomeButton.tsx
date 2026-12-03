@@ -12,15 +12,16 @@ const VARIANTS = {
     'text-white/85 hover:text-white hover:bg-white/10 border-white/25 hover:border-white/45',
 } as const;
 
-export function HomeButton({ variant = 'light' }: { variant?: keyof typeof VARIANTS }) {
+export function HomeButton({ variant = 'light', compact = false }: { variant?: keyof typeof VARIANTS; compact?: boolean }) {
   return (
     <Link
       href="/inicio"
       title="Início"
-      className={`inline-flex items-center gap-1.5 text-[11px] font-display font-semibold uppercase tracking-[0.14em] px-3 py-1.5 rounded-full border transition-colors ${VARIANTS[variant]}`}
+      aria-label="Início"
+      className={`inline-flex items-center justify-center gap-1.5 text-[11px] font-display font-semibold uppercase tracking-[0.14em] border transition-colors ${compact ? 'h-10 w-10 rounded-lg' : 'px-3 py-1.5 rounded-full'} ${VARIANTS[variant]}`}
     >
-      <Home className="h-3.5 w-3.5" />
-      Início
+      <Home className={compact ? 'h-[18px] w-[18px]' : 'h-3.5 w-3.5'} />
+      {!compact && 'Início'}
     </Link>
   );
 }

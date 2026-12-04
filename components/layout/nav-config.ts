@@ -4,7 +4,7 @@ import {
   CalendarClock, Plus, BarChart3, UserCog, Target, BookOpen, Printer, ClipboardCheck,
   GalleryHorizontal, Cloud, Clock, AlertTriangle, Trophy, GraduationCap, CalendarOff,
   Network, Upload, IdCard, ListTree, UsersRound, CalendarDays,
-  Bus, Route, Briefcase, ListChecks, ClipboardPen, HardHat, GitCompare, Shirt, ShieldAlert, Cake,
+  Bus, Route, Briefcase, ListChecks, ClipboardPen, HardHat, GitCompare, Shirt, ShieldAlert, Cake, Layers,
 } from 'lucide-react';
 
 // Fonte ÚNICA de navegação — consumida pela Sidebar (desktop) e pela MobileNav.
@@ -108,6 +108,7 @@ export const VAGAS_NAV_BASE: NavItem[] = [
 export const VAGAS_NAV_ADMIN_EXTRAS: NavItem[] = [
   { href: '/vagas/importar', label: 'Importar planilha', icon: Upload },
   { href: '/vagas/status',   label: 'Status',            icon: ListChecks },
+  { href: '/vagas/areas',    label: 'Seções → Área',     icon: Layers },
 ];
 
 // Pesquisas: só admin acessa o módulo (os colaboradores respondem pelo link público /p/[slug]).

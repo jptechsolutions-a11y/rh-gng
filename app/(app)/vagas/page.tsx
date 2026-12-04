@@ -24,6 +24,7 @@ export default async function VagasPage() {
           statusOptions={statusOptions}
           quadro={quadro}
           podeEditar={podeEditar}
+          podeConfigurarAreas={s.perfil === 'admin'}
         />
       </div>
     </>

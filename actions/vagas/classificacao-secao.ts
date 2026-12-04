@@ -47,6 +47,12 @@ export async function listarSecoesNaoMapeadas(): Promise<string[]> {
   return (rows as unknown as Array<{ secao: string }>).map((r) => r.secao);
 }
 
+function revalidarTudo() {
+  revalidatePath('/admin/config/classificacao-secao');
+  revalidatePath('/vagas/areas');
+  revalidatePath('/vagas');
+}
+
 function validarClassificacao(c: string): Classificacao {
   const ok = (CLASSIFICACOES as string[]).includes(c);
   if (!ok) throw new Error('classificação inválida');
@@ -68,12 +74,12 @@ export async function salvarMapeamento(secao: string, classificacao: string): Pr
       set: { classificacao: cls, atualizadoPorNome: s.nome, updatedAt: new Date() },
     });
 
-  revalidatePath('/admin/config/classificacao-secao');
+  revalidarTudo();
 }
 
 /** Remove o mapeamento de uma seção (volta ao fallback Área de Apoio). */
 export async function excluirMapeamento(id: string): Promise<void> {
   await requireSession('admin');
   await db.delete(schema.vagasSecaoClassificacao).where(eq(schema.vagasSecaoClassificacao.id, id));
-  revalidatePath('/admin/config/classificacao-secao');
+  revalidarTudo();
 }

@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { requireSession } from '@/lib/auth/session';
 import { listarMapeamentos, listarSecoesNaoMapeadas } from '@/actions/vagas/classificacao-secao';
 import { CLASSIFICACOES } from '@/lib/relatorio-completo/classificacao-secao';
-import { ClassificacaoSecaoClient } from './ClassificacaoSecaoClient';
+import { SecaoAreaManager } from '@/components/vagas/SecaoAreaManager';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ export default async function ClassificacaoSecaoPage() {
         </Link>
         <Card>
           <CardContent className="p-5">
-            <ClassificacaoSecaoClient
+            <SecaoAreaManager
               mapeamentos={mapeamentos}
               naoMapeadas={naoMapeadas}
               classificacoes={CLASSIFICACOES}

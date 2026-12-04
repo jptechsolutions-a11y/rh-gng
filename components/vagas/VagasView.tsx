@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { BarChart3, Users, ClipboardList, Building2, LayoutGrid, Briefcase, X } from 'lucide-react';
+import { BarChart3, Users, ClipboardList, Building2, LayoutGrid, Briefcase, X, Layers } from 'lucide-react';
 import { SubTabs } from '@/components/ui/sub-tabs';
 import type { QuadroLinha, VagaRow } from './VagasQuadroTable';
 import { VagasPivotTable } from './VagasPivotTable';
@@ -43,12 +44,14 @@ export function VagasView({
   rows,
   statusOptions,
   podeEditar,
+  podeConfigurarAreas = false,
   quadro,
 }: {
   rows: VagaRow[];
   statusOptions: VagaStatus[];
   quadro: QuadroLinha[];
   podeEditar: boolean;
+  podeConfigurarAreas?: boolean;
 }) {
   const [subTab, setSubTab] = useState<SubTab>('indicadores');
   const [filtros, setFiltros] = useState<Partial<Record<Dim, string>>>({});
@@ -114,6 +117,15 @@ export function VagasView({
           { id: 'detalhado', label: 'Detalhado', icon: Users },
         ]}
       />
+
+      {podeConfigurarAreas && (
+        <Link
+          href="/vagas/areas"
+          className="inline-flex min-h-11 sm:min-h-9 items-center gap-2 rounded-md border border-conecta-primary/20 bg-white px-3 text-xs font-medium text-conecta-primary hover:bg-slate-50"
+        >
+          <Layers className="h-4 w-4" /> Configurar áreas das seções
+        </Link>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2">

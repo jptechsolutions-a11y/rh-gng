@@ -278,7 +278,10 @@ export function VagasPivotTable({
     try {
       const desc = FILTROS.filter((k) => filtros[k]).map((k) => `${FILTRO_LABEL[k]}: ${filtros[k]}`);
       if (busca.trim()) desc.push(`Busca: ${busca.trim()}`);
-      await exportarQuadroVagasXlsx({ blocos, totalGeral, colunas, filtros: desc });
+      const unidades = Array.from(new Set(filtradas.map((r) => r.filialCodigo)))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .map((codigo) => ({ codigo, nome: nomeUnidade.get(codigo) }));
+      await exportarQuadroVagasXlsx({ blocos, totalGeral, colunas, filtros: desc, unidades });
     } catch (e) {
       setErro(e instanceof Error ? `Não foi possível exportar: ${e.message}` : 'Não foi possível exportar o Excel');
     } finally {

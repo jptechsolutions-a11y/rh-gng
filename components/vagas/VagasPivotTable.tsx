@@ -1,13 +1,14 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState, useTransition } from 'react';
-import { Search, ListChecks, X, Table2 } from 'lucide-react';
+import { Search, ListChecks, X, Table2, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { ConectaCard, SectionHeader } from '@/components/ui/conecta-card';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { atualizarStatusVaga, fecharVagaExcedente } from '@/actions/vagas/vagas';
 import { AtualizarStatusEmLoteModal } from './AtualizarStatusEmLoteModal';
 import type { QuadroLinha, VagaRow } from './VagasQuadroTable';
 import type { VagaStatus } from '@/db/schema';
+import { exportarQuadroVagasXlsx } from '@/lib/vagas/exportar-pivot';
 
 const ORDEM_AREA = ['APOIO', 'EXPANSÃO', 'OPERAÇÃO', 'TRANSPORTE'];
 const TOTAL_KEY = '*';
@@ -101,6 +102,7 @@ export function VagasPivotTable({
   const [aberta, setAberta] = useState<string | null>(null); // `${area}::${funcao}::${statusId|*}`
   const [loteOpen, setLoteOpen] = useState(false);
   const [mostrarCheias, setMostrarCheias] = useState(false);
+  const [exportando, setExportando] = useState(false);
 
   useEffect(() => { setLocalRows(rows); }, [rows]);
 
@@ -270,6 +272,20 @@ export function VagasPivotTable({
     setLocalRows((l) => l.map((r) => (ids.has(r.id) ? { ...r, statusId, statusNome: status?.nome ?? r.statusNome } : r)));
   }
 
+  async function onExportar() {
+    setErro(null);
+    setExportando(true);
+    try {
+      const desc = FILTROS.filter((k) => filtros[k]).map((k) => `${FILTRO_LABEL[k]}: ${filtros[k]}`);
+      if (busca.trim()) desc.push(`Busca: ${busca.trim()}`);
+      await exportarQuadroVagasXlsx({ blocos, totalGeral, colunas, filtros: desc });
+    } catch (e) {
+      setErro(e instanceof Error ? `Não foi possível exportar: ${e.message}` : 'Não foi possível exportar o Excel');
+    } finally {
+      setExportando(false);
+    }
+  }
+
   const nCols = 5 + colunas.length;
   const thBase = 'px-3 py-2.5 text-center font-display text-[10px] uppercase tracking-[0.14em] font-semibold text-white border-l border-white/15';
 
@@ -305,6 +321,16 @@ export function VagasPivotTable({
               <span className="text-[11px] font-display font-semibold tabular-nums text-conecta-muted">
                 {filtradas.length} vagas
               </span>
+              <button
+                type="button"
+                onClick={onExportar}
+                disabled={exportando || blocos.length === 0}
+                title="Baixar o quadro em Excel, com os filtros atuais"
+                className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-lg border border-conecta-primary/20 bg-white text-conecta-primary px-3 py-1.5 text-[11px] font-display font-semibold uppercase tracking-[0.14em] hover:bg-slate-50 disabled:opacity-50 transition"
+              >
+                {exportando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}
+                Exportar Excel
+              </button>
               {podeEditar && (
                 <button
                   type="button"

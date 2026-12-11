@@ -108,10 +108,15 @@ export async function exportarQuadroVagasXlsx(args: {
 
   let r = HDR + 1;
   for (const b of blocos) {
-    const ini = r;
     b.secoes.forEach((s, i) => {
       const row = ws.getRow(r);
       const zebra = i % 2 === 1 ? ZEBRA : undefined;
+      const ca = row.getCell(1);
+      ca.value = b.area;
+      ca.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
+      ca.alignment = { vertical: 'middle', horizontal: 'left' };
+      ca.border = bordas;
+      ca.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebra ?? 'FFFFFFFF' } };
       const fn = row.getCell(2);
       fn.value = s.secao;
       fn.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
@@ -124,23 +129,16 @@ export async function exportarQuadroVagasXlsx(args: {
       colunas.forEach((c, j) => numCell(row.getCell(6 + j), s.porStatus.get(c.id), { fill: zebra }));
       r++;
     });
-    // Área (célula mesclada na vertical, como o rowSpan do painel)
-    if (b.secoes.length > 0) {
-      if (r - 1 > ini) ws.mergeCells(ini, 1, r - 1, 1);
-      const ca = ws.getCell(ini, 1);
-      ca.value = b.area;
-      ca.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
-      ca.alignment = { vertical: 'top', horizontal: 'left' };
-      ca.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ZEBRA } };
-      for (let k = ini; k < r; k++) ws.getCell(k, 1).border = bordas;
-    }
     // Total da área
     const tr = ws.getRow(r);
-    ws.mergeCells(r, 1, r, 2);
-    const lt = tr.getCell(1);
-    lt.value = `${b.area} Total`;
-    lt.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
-    lt.alignment = { vertical: 'middle' };
+    // Área na coluna A e rótulo na B (sem mesclar), para o filtro por Área manter o total junto das funções.
+    tr.getCell(1).value = b.area;
+    tr.getCell(2).value = `${b.area} Total`;
+    for (const k of [1, 2]) {
+      const lt = tr.getCell(k);
+      lt.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
+      lt.alignment = { vertical: 'middle' };
+    }
     for (let k = 1; k <= nCols; k++) {
       const c = tr.getCell(k);
       c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AREA_BG } };
@@ -152,6 +150,9 @@ export async function exportarQuadroVagasXlsx(args: {
     colunas.forEach((c, j) => numCell(tr.getCell(6 + j), b.porStatus.get(c.id), { fill: AREA_BG }));
     r++;
   }
+
+  // Filtro do Excel no cabeçalho (Área, Função, status…). O total geral fica logo abaixo, fora do filtro.
+  if (blocos.length > 0) ws.autoFilter = { from: { row: HDR, column: 1 }, to: { row: r - 1, column: nCols } };
 
   // Total geral
   if (blocos.length > 0) {

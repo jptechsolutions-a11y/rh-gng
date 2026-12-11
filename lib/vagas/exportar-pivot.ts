@@ -1,0 +1,184 @@
+/**
+ * Gera o .xlsx do Quadro de Vagas (aba Detalhado) no mesmo formato do painel:
+ * ÁREA › FUNÇÃO nas linhas, um status por coluna, total por área e total geral,
+ * com as cores do Conecta. Roda no navegador e exporta exatamente o que está
+ * na tela (filtros, busca e "incluir funções sem vaga" já aplicados).
+ */
+
+export interface PivotColuna { id: string; nome: string }
+export interface PivotFuncao {
+  secao: string; // nome da função (o campo mantém o nome histórico)
+  total: number;
+  limite: number;
+  porStatus: Map<string, number>;
+}
+export interface PivotArea {
+  area: string;
+  total: number;
+  limite: number;
+  porStatus: Map<string, number>;
+  secoes: PivotFuncao[];
+}
+export interface PivotTotal { total: number; limite: number; porStatus: Map<string, number> }
+
+const NAVY = 'FF0D2B6B';
+const ORANGE = 'FFE8621A';
+const AMBER = 'FFC98A0E';
+const ZEBRA = 'FFF4F6FB';
+const AREA_BG = 'FFE7EBF5';
+const BORDA = 'FFD5DBEA';
+
+/** % de preenchimento = 1 − em aberto ÷ limite (nunca negativo); null sem limite. Mesma regra do painel. */
+export function pctPreench(limite: number, abertas: number): number | null {
+  if (limite <= 0) return null;
+  return Math.max(0, Math.round((1 - abertas / limite) * 100)) / 100;
+}
+
+function corPct(p: number): string {
+  return p >= 0.95 ? NAVY : p >= 0.85 ? AMBER : ORANGE;
+}
+
+export async function exportarQuadroVagasXlsx(args: {
+  blocos: PivotArea[];
+  totalGeral: PivotTotal;
+  colunas: PivotColuna[];
+  /** Ex.: ["Área: APOIO", "Unidade: 264"] — vira a linha de contexto abaixo do título. */
+  filtros: string[];
+}): Promise<void> {
+  const { blocos, totalGeral, colunas, filtros } = args;
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Conecta G&G';
+  const ws = wb.addWorksheet('Quadro de Vagas', { views: [{ state: 'frozen', ySplit: 4, xSplit: 2, showGridLines: false }] });
+
+  const nCols = 5 + colunas.length;
+  const borda = { style: 'thin' as const, color: { argb: BORDA } };
+  const bordas = { top: borda, bottom: borda, left: borda, right: borda };
+
+  // Linha 1–2: título e contexto
+  ws.mergeCells(1, 1, 1, nCols);
+  const t = ws.getCell(1, 1);
+  t.value = 'Quadro de Vagas';
+  t.font = { name: 'Calibri', size: 16, bold: true, color: { argb: NAVY } };
+  ws.getRow(1).height = 26;
+  ws.mergeCells(2, 1, 2, nCols);
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const c2 = ws.getCell(2, 1);
+  c2.value = `${totalGeral.total} vagas em aberto · gerado em ${hoje}${filtros.length ? ` · Filtros: ${filtros.join(' | ')}` : ''}`;
+  c2.font = { name: 'Calibri', size: 10, color: { argb: 'FF6B7280' } };
+
+  // Linha 4: cabeçalho (linha 3 = respiro)
+  const HDR = 4;
+  const cab = ['ÁREA', 'FUNÇÃO', 'EM ABERTO', 'LIMITE', '% PREENCH.', ...colunas.map((c) => c.nome.toUpperCase())];
+  const hr = ws.getRow(HDR);
+  cab.forEach((txt, i) => {
+    const c = hr.getCell(i + 1);
+    c.value = txt;
+    c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
+    c.alignment = { horizontal: i < 2 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+    c.border = { ...bordas, bottom: { style: 'medium', color: { argb: ORANGE } } };
+  });
+  hr.height = 32;
+
+  const numCell = (cell: import('exceljs').Cell, v: number | null | undefined, opt: { bold?: boolean; color?: string; fill?: string } = {}) => {
+    cell.value = v ? v : null;
+    cell.font = { name: 'Calibri', size: 11, bold: opt.bold ?? true, color: { argb: opt.color ?? NAVY } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    cell.border = bordas;
+    if (opt.fill) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: opt.fill } };
+  };
+  const pctCell = (cell: import('exceljs').Cell, limite: number, abertas: number, opt: { fill?: string; claro?: boolean } = {}) => {
+    const p = pctPreench(limite, abertas);
+    cell.value = p;
+    cell.numFmt = '0%';
+    cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: opt.claro ? 'FFFFFFFF' : p == null ? NAVY : corPct(p) } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    cell.border = bordas;
+    if (opt.fill) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: opt.fill } };
+  };
+
+  let r = HDR + 1;
+  for (const b of blocos) {
+    const ini = r;
+    b.secoes.forEach((s, i) => {
+      const row = ws.getRow(r);
+      const zebra = i % 2 === 1 ? ZEBRA : undefined;
+      const fn = row.getCell(2);
+      fn.value = s.secao;
+      fn.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
+      fn.alignment = { vertical: 'middle', wrapText: true };
+      fn.border = bordas;
+      if (zebra) fn.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebra } };
+      numCell(row.getCell(3), s.total, { fill: zebra });
+      numCell(row.getCell(4), s.limite, { bold: false, color: 'FF6B7280', fill: zebra });
+      pctCell(row.getCell(5), s.limite, s.total, { fill: zebra });
+      colunas.forEach((c, j) => numCell(row.getCell(6 + j), s.porStatus.get(c.id), { fill: zebra }));
+      r++;
+    });
+    // Área (célula mesclada na vertical, como o rowSpan do painel)
+    if (b.secoes.length > 0) {
+      if (r - 1 > ini) ws.mergeCells(ini, 1, r - 1, 1);
+      const ca = ws.getCell(ini, 1);
+      ca.value = b.area;
+      ca.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
+      ca.alignment = { vertical: 'top', horizontal: 'left' };
+      ca.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ZEBRA } };
+      for (let k = ini; k < r; k++) ws.getCell(k, 1).border = bordas;
+    }
+    // Total da área
+    const tr = ws.getRow(r);
+    ws.mergeCells(r, 1, r, 2);
+    const lt = tr.getCell(1);
+    lt.value = `${b.area} Total`;
+    lt.font = { name: 'Calibri', size: 11, bold: true, color: { argb: NAVY } };
+    lt.alignment = { vertical: 'middle' };
+    for (let k = 1; k <= nCols; k++) {
+      const c = tr.getCell(k);
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AREA_BG } };
+      c.border = bordas;
+    }
+    numCell(tr.getCell(3), b.total, { fill: AREA_BG });
+    numCell(tr.getCell(4), b.limite, { fill: AREA_BG });
+    pctCell(tr.getCell(5), b.limite, b.total, { fill: AREA_BG });
+    colunas.forEach((c, j) => numCell(tr.getCell(6 + j), b.porStatus.get(c.id), { fill: AREA_BG }));
+    r++;
+  }
+
+  // Total geral
+  if (blocos.length > 0) {
+    const tr = ws.getRow(r);
+    ws.mergeCells(r, 1, r, 2);
+    const lt = tr.getCell(1);
+    lt.value = 'TOTAL GERAL';
+    for (let k = 1; k <= nCols; k++) {
+      const c = tr.getCell(k);
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
+      c.border = bordas;
+      c.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      c.alignment = { horizontal: k <= 2 ? 'left' : 'center', vertical: 'middle' };
+    }
+    numCell(tr.getCell(3), totalGeral.total, { color: 'FFFFFFFF', fill: NAVY });
+    numCell(tr.getCell(4), totalGeral.limite, { color: 'FFFFFFFF', fill: NAVY });
+    pctCell(tr.getCell(5), totalGeral.limite, totalGeral.total, { fill: NAVY, claro: true });
+    colunas.forEach((c, j) => numCell(tr.getCell(6 + j), totalGeral.porStatus.get(c.id), { color: 'FFFFFFFF', fill: NAVY }));
+    tr.height = 22;
+  }
+
+  ws.columns = [
+    { width: 16 }, { width: 44 }, { width: 11 }, { width: 10 }, { width: 12 },
+    ...colunas.map(() => ({ width: 15 })),
+  ];
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Quadro_de_Vagas_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

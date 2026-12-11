@@ -44,8 +44,16 @@ export async function exportarQuadroVagasXlsx(args: {
   colunas: PivotColuna[];
   /** Ex.: ["Área: APOIO", "Unidade: 264"] — vira a linha de contexto abaixo do título. */
   filtros: string[];
+  /** Unidades presentes no que está na tela, já com nome (ex.: "264 · CD Santa Catarina"). Vira título e sufixo do arquivo. */
+  unidades: { codigo: string; nome?: string }[];
 }): Promise<void> {
-  const { blocos, totalGeral, colunas, filtros } = args;
+  const { blocos, totalGeral, colunas, filtros, unidades } = args;
+  const rotuloUnid = (u: { codigo: string; nome?: string }) => (u.nome ? `${u.codigo} · ${u.nome}` : u.codigo);
+  const tituloUnid =
+    unidades.length === 0 ? '' :
+    unidades.length === 1 ? ` — Unidade ${rotuloUnid(unidades[0]!)}` :
+    unidades.length <= 4 ? ` — Unidades ${unidades.map((u) => u.codigo).join(', ')}` :
+    ' — Todas as unidades';
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Conecta G&G';
@@ -58,7 +66,7 @@ export async function exportarQuadroVagasXlsx(args: {
   // Linha 1–2: título e contexto
   ws.mergeCells(1, 1, 1, nCols);
   const t = ws.getCell(1, 1);
-  t.value = 'Quadro de Vagas';
+  t.value = `Quadro de Vagas${tituloUnid}`;
   t.font = { name: 'Calibri', size: 16, bold: true, color: { argb: NAVY } };
   ws.getRow(1).height = 26;
   ws.mergeCells(2, 1, 2, nCols);
@@ -176,7 +184,8 @@ export async function exportarQuadroVagasXlsx(args: {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Quadro_de_Vagas_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const sufixo = unidades.length === 1 ? `_${unidades[0]!.codigo}` : unidades.length > 1 && unidades.length <= 4 ? `_${unidades.map((u) => u.codigo).join('-')}` : '';
+  a.download = `Quadro_de_Vagas${sufixo}_${new Date().toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(a);
   a.click();
   a.remove();

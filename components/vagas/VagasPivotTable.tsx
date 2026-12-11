@@ -278,10 +278,22 @@ export function VagasPivotTable({
     try {
       const desc = FILTROS.filter((k) => filtros[k]).map((k) => `${FILTRO_LABEL[k]}: ${filtros[k]}`);
       if (busca.trim()) desc.push(`Busca: ${busca.trim()}`);
-      const unidades = Array.from(new Set(filtradas.map((r) => r.filialCodigo)))
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-        .map((codigo) => ({ codigo, nome: nomeUnidade.get(codigo) }));
-      await exportarQuadroVagasXlsx({ blocos, totalGeral, colunas, filtros: desc, unidades });
+      const codigos = Array.from(new Set([...filtradas.map((r) => r.filialCodigo), ...quadroF.map((q) => q.filialCodigo)]))
+        .sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+      const unidades = codigos.map((codigo) => ({ codigo, nome: nomeUnidade.get(codigo) }));
+      await exportarQuadroVagasXlsx({
+        blocos,
+        colunas,
+        filtros: desc,
+        unidades,
+        vagas: filtradas.map((r) => ({
+          filial: r.filialCodigo, area: r.area, secao: r.secao, funcao: r.funcao, status: r.statusNome,
+          atualizadoEm: r.statusAtualizadoEm, atualizadoPor: r.statusAtualizadoPorNome,
+        })),
+        limites: quadroF.map((q) => ({
+          filial: q.filialCodigo, area: q.area, secao: q.secao, funcao: q.funcao, limite: q.limite, alocados: q.alocados,
+        })),
+      });
     } catch (e) {
       setErro(e instanceof Error ? `Não foi possível exportar: ${e.message}` : 'Não foi possível exportar o Excel');
     } finally {

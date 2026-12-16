@@ -887,6 +887,8 @@ export const expImports = pgTable('exp_imports', {
   importadoPorNome: text('importado_por_nome').notNull(),
   totalColaboradores: integer('total_colaboradores').notNull().default(0),
   concluida: boolean('concluida').notNull().default(false),
+  /** '35' | '70' (arquivos APE). NULL = importação antiga (arquivo AVALIAÇÕES), não usada mais. */
+  etapa: text('etapa'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -948,6 +950,23 @@ export const expLinhas = pgTable('exp_linhas', {
 }, (t) => ({
   importIdx: index('exp_linhas_import_idx').on(t.importId),
   filialIdx: index('exp_linhas_filial_idx').on(t.filialCodigo),
+}));
+
+/** Avaliações pendentes (arquivos APE de 35/70 dias): uma linha por colaborador × importação. */
+export const expApe = pgTable('exp_ape', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  importId: uuid('import_id').notNull().references(() => expImports.id, { onDelete: 'cascade' }),
+  filialCodigo: text('filial_codigo').notNull(),
+  nome: text('nome').notNull(),
+  funcao: text('funcao'),
+  secao: text('secao'),
+  gestor: text('gestor'),
+  avaliadorFinal: text('avaliador_final'),
+  dtAdmissao: date('dt_admissao'),
+  prazo: date('prazo').notNull(),
+}, (t) => ({
+  importIdx: index('exp_ape_import_idx').on(t.importId),
+  filialIdx: index('exp_ape_filial_idx').on(t.filialCodigo),
 }));
 
 // ============================================================

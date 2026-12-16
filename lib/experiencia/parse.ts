@@ -2,17 +2,17 @@ import * as XLSX from 'xlsx';
 import { normalizarCodigoFilial } from '@/lib/vagas/normalizar-codigo-filial';
 import type { ExpLinhaInput } from './tipos';
 
-const norm = (s: unknown) =>
+export const norm = (s: unknown) =>
   String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 
-const txt = (v: unknown): string | null => {
+export const txt = (v: unknown): string | null => {
   if (v == null) return null;
   const s = String(v).trim();
   return s ? s : null;
 };
 
 /** Date/serial/'dd/mm/aaaa'/'aaaa-mm-dd' → 'yyyy-mm-dd'. */
-function dataIso(v: unknown): string | null {
+export function dataIso(v: unknown): string | null {
   let d: Date | null = null;
   if (v instanceof Date) d = new Date(v.getTime() + 12 * 3600 * 1000);
   else if (typeof v === 'number' && Number.isFinite(v)) d = new Date(Date.UTC(1899, 11, 30) + Math.trunc(v) * 86400000);

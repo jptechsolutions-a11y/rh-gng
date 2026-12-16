@@ -71,7 +71,7 @@ export function ExpBars({
                   <span style={{ width: w(it.alerta), background: COR_SIT.alerta }} />
                   <span style={{ width: w(it.prazo), background: COR_SIT.prazo }} />
                 </span>
-                <span className="w-24 shrink-0 text-right font-display text-[12px] font-bold tabular-nums text-conecta-primary">
+                <span className="w-20 sm:w-24 shrink-0 text-right font-display text-[12px] font-bold tabular-nums text-conecta-primary">
                   {total}
                   {it.atrasada > 0 && <span className="ml-1 text-[10px]" style={{ color: COR_SIT.atrasada }}>({it.atrasada} atr.)</span>}
                 </span>

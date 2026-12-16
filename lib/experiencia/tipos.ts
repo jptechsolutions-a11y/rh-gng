@@ -11,21 +11,34 @@ export interface ExpLinhaInput {
   status70: string | null;
 }
 
+/** Linha do arquivo APE (35 ou 70 dias): colaborador PERLOG ativo com avaliação pendente. */
+export interface ExpApeInput {
+  filialCodigo: string;
+  nome: string;
+  funcao: string | null;
+  secao: string | null;
+  gestor: string | null;
+  avaliadorFinal: string | null;
+  dtAdmissao: string | null; // yyyy-mm-dd
+  prazo: string; // yyyy-mm-dd
+}
+
 /** Quantos dias antes do prazo a pendência já vira alerta. */
 export const DIAS_ALERTA = 5;
 
 export type ExpEtapa = '35' | '70';
 export type ExpSituacao = 'atrasada' | 'alerta' | 'prazo';
 
-/** Pendência (uma por colaborador × etapa) enviada ao dashboard. */
+/** Pendência (um colaborador com a avaliação da etapa em aberto) enviada ao dashboard. */
 export interface ExpPendencia {
   filial: string;
-  chapa: string;
   nome: string;
+  funcao: string;
+  secao: string;
   admissao: string | null;
   gestor: string;
-  etapa: ExpEtapa;
-  prazo: string; // yyyy-mm-dd (data prevista)
+  avaliador: string;
+  prazo: string; // yyyy-mm-dd (data limite)
   /** dias até o prazo: negativo = atrasada há N dias */
   dias: number;
   situacao: ExpSituacao;
@@ -35,12 +48,6 @@ export interface ExpResumoImport {
   id: string;
   dataRef: string;
   colaboradores: number;
-}
-
-/** Pendências por filial em cada base importada (para comparar uma extração com a anterior). */
-export interface ExpEvolucao {
-  dataRef: string;
-  porFilial: Record<string, number>;
 }
 
 export const SEM_GESTOR = 'Sem gestor';

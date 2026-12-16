@@ -170,7 +170,7 @@ export async function removerPassageiro(id: string) {
 export async function listarTodosPassageiros(filialIdParam?: string) {
   const s = await requireTransporte();
   const filialId = getFilialId(s, filialIdParam);
-  return db
+  const lista = await db
     .select()
     .from(schema.transportePassageiros)
     .where(and(
@@ -178,6 +178,24 @@ export async function listarTodosPassageiros(filialIdParam?: string) {
       eq(schema.transportePassageiros.ativo, true),
     ))
     .orderBy(asc(schema.transportePassageiros.nome));
+
+  // Situação do colaborador: a do cadastro de transporte (mesma da aba Informações);
+  // sem ela, a do QLP pela chapa.
+  const chapas = [...new Set(lista.map((p) => p.chapa).filter((c): c is string => !!c))];
+  const situacaoPorChapa = new Map<string, string>();
+  if (chapas.length > 0) {
+    const qlp = await db
+      .select({ chapa: schema.qlpColaboradores.chapa, situacao: schema.qlpColaboradores.situacao })
+      .from(schema.qlpColaboradores)
+      .where(inArray(schema.qlpColaboradores.chapa, chapas));
+    for (const q of qlp) if (q.situacao) situacaoPorChapa.set(q.chapa, q.situacao);
+    const cad = await db
+      .select({ chapa: schema.transporteCadastro.chapa, situacao: schema.transporteCadastro.situacao })
+      .from(schema.transporteCadastro)
+      .where(and(eq(schema.transporteCadastro.filialId, filialId), inArray(schema.transporteCadastro.chapa, chapas)));
+    for (const c of cad) if (c.situacao) situacaoPorChapa.set(c.chapa, c.situacao);
+  }
+  return lista.map((p) => ({ ...p, situacao: (p.chapa && situacaoPorChapa.get(p.chapa)) || null }));
 }
 
 // ─── Chamada diária ──────────────────────────────────────────

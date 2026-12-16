@@ -16,7 +16,15 @@ import { ImportarPassageiros } from './ImportarPassageiros';
 
 type Filial = { id: string; codigo: string; nome: string };
 type Rota = { id: string; nome: string; turno: string; lugares: number; ordem: number; passageiros: number; ativo: boolean };
-type Passageiro = { id: string; nome: string; chapa: string | null; cidade: string | null; ativo: boolean; rotaId?: string | null };
+type Passageiro = { id: string; nome: string; chapa: string | null; cidade: string | null; ativo: boolean; rotaId?: string | null; situacao?: string | null };
+
+const SITUACAO_TONE: Record<string, string> = {
+  ATIVO: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  FÉRIAS: 'bg-sky-50 text-sky-700 border-sky-200',
+  'AVISO PRÉVIO': 'bg-amber-50 text-amber-700 border-amber-200',
+  'LICENÇA MATER.': 'bg-purple-50 text-purple-700 border-purple-200',
+};
+const SITUACAO_PADRAO = 'bg-slate-50 text-slate-600 border-slate-200';
 
 export function PassageirosClient({
   perfil,
@@ -39,6 +47,7 @@ export function PassageirosClient({
   const [filtroStatus, setFiltroStatus] = useState<'todos' | 'sem_rota' | 'alocado'>('todos');
   const [filtroCidade, setFiltroCidade] = useState('');
   const [filtroRota, setFiltroRota] = useState('');
+  const [filtroSituacao, setFiltroSituacao] = useState('');
 
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [showAlocar, setShowAlocar] = useState(false);
@@ -72,6 +81,11 @@ export function PassageirosClient({
     [todosPassageiros]
   );
 
+  const situacoes = useMemo(() =>
+    [...new Set(todosPassageiros.map(p => p.situacao).filter(Boolean))].sort() as string[],
+    [todosPassageiros]
+  );
+
   const filtrados = useMemo(() => {
     let result = todosPassageiros;
     if (busca.trim()) {
@@ -85,8 +99,9 @@ export function PassageirosClient({
     if (filtroStatus === 'alocado') result = result.filter(p => !!p.rotaId);
     if (filtroCidade) result = result.filter(p => p.cidade === filtroCidade);
     if (filtroRota) result = result.filter(p => p.rotaId === filtroRota);
+    if (filtroSituacao) result = result.filter(p => (filtroSituacao === '__sem__' ? !p.situacao : p.situacao === filtroSituacao));
     return result;
-  }, [todosPassageiros, busca, filtroStatus, filtroCidade, filtroRota]);
+  }, [todosPassageiros, busca, filtroStatus, filtroCidade, filtroRota, filtroSituacao]);
 
   const toggleSelect = (id: string) => {
     setSelecionados(prev => {
@@ -247,6 +262,14 @@ export function PassageirosClient({
             <option key={r.id} value={r.id}>{r.nome} ({r.turno})</option>
           ))}
         </select>
+        <select value={filtroSituacao} onChange={e => setFiltroSituacao(e.target.value)}
+          className="h-9 rounded-md border border-slate-200 bg-white text-xs px-2">
+          <option value="">Todas as situações</option>
+          {situacoes.map(sit => (
+            <option key={sit} value={sit}>{sit}</option>
+          ))}
+          {todosPassageiros.some(p => !p.situacao) && <option value="__sem__">Sem situação</option>}
+        </select>
       </div>
 
       {/* Barra de ações em lote */}
@@ -306,6 +329,7 @@ export function PassageirosClient({
                 <th className="px-3 py-3 font-medium">Nome</th>
                 <th className="px-3 py-3 font-medium">Chapa</th>
                 <th className="px-3 py-3 font-medium">Cidade</th>
+                <th className="px-3 py-3 font-medium">Situação</th>
                 <th className="px-3 py-3 font-medium">Rota</th>
                 <th className="px-3 py-3 font-medium text-right">Ações</th>
               </tr>
@@ -313,7 +337,7 @@ export function PassageirosClient({
             <tbody>
               {filtrados.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-conecta-muted text-sm">
+                  <td colSpan={7} className="px-4 py-8 text-center text-conecta-muted text-sm">
                     Nenhum passageiro encontrado
                   </td>
                 </tr>
@@ -340,6 +364,13 @@ export function PassageirosClient({
                             <MapPin className="h-3 w-3" />{p.cidade}
                           </span>
                         ) : '—'}
+                      </td>
+                      <td className="px-3 py-2">
+                        {p.situacao ? (
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${SITUACAO_TONE[p.situacao.toUpperCase()] ?? SITUACAO_PADRAO}`}>
+                            {p.situacao}
+                          </span>
+                        ) : <span className="text-xs text-conecta-muted">—</span>}
                       </td>
                       <td className="px-3 py-2">
                         {rota ? (

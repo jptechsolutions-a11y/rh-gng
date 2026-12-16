@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import {
-  INCONSIST_HEADER, InconsistRowSchema,
+  INCONSIST_HEADER_OBRIGATORIO, InconsistRowSchema,
   type InconsistParseResult, type InconsistRow,
 } from './inconsist-validators';
 
@@ -31,8 +31,11 @@ export function parseExcelDate(v: unknown): string | null {
     const s = v.trim();
     let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (m) return s;
-    m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    // dd/mm/aaaa, com ou sem hora ("03/11/2026 00:00:00")
+    m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s.*)?$/);
     if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s]/);
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   }
   return null;
 }
@@ -45,36 +48,43 @@ export function parseInconsistWorkbook(wb: XLSX.WorkBook): InconsistParseResult 
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: null });
   if (rows.length === 0) throw new Error('Planilha sem linhas');
 
-  const header = (rows[0] as unknown[]).map((c) => String(c ?? '').trim().toUpperCase());
-  for (let i = 0; i < INCONSIST_HEADER.length; i++) {
-    if (header[i] !== INCONSIST_HEADER[i]) {
-      throw new Error(`Header inválido: esperado ${INCONSIST_HEADER.join(', ')} | recebido ${header.join(', ')}`);
-    }
+  // Lê as colunas pelo NOME do cabeçalho (qualquer ordem; colunas a mais são ignoradas).
+  const norm = (c: unknown) => String(c ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+  const header = (rows[0] as unknown[]).map(norm);
+  const col = (nome: string) => header.indexOf(nome);
+  const faltam = INCONSIST_HEADER_OBRIGATORIO.filter((h) => col(h) < 0);
+  if (faltam.length) {
+    throw new Error(`Colunas obrigatórias não encontradas: ${faltam.join(', ')}. Colunas do arquivo: ${header.filter(Boolean).join(', ')}`);
   }
+  const iRegional = col('REGIONAL'), iBandeira = col('BANDEIRA'), iCodfilial = col('CODFILIAL'), iChapa = col('CHAPA');
+  const iNome = col('NOME'), iFuncao = col('FUNCAO'), iSecao = col('DESC_SECAO'), iTipo = col('TIPO');
+  const iData = col('DATA'), iSit = col('CODSITUACAO');
+  const at = (r: unknown[], i: number) => (i < 0 ? null : (r[i] ?? null));
 
   const out: InconsistRow[] = [];
   const warnings: InconsistParseResult['warnings'] = [];
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i] as unknown[];
-    const chapa = normalizeChapa(r[3]);
-    const nome  = String(r[4] ?? '').trim();
-    const tipo  = String(r[7] ?? '').trim();
+    const chapa = normalizeChapa(at(r, iChapa));
+    const nome  = String(at(r, iNome) ?? '').trim();
+    const tipo  = String(at(r, iTipo) ?? '').trim();
     if (!chapa || !nome || !tipo) continue;
 
-    const dataOcorrencia = parseExcelDate(r[8]);
+    const dataOcorrencia = parseExcelDate(at(r, iData));
 
+    const txtNull = (v: unknown) => (v == null || String(v).trim() === '' ? null : String(v));
     const row: InconsistRow = {
-      regional:  r[0] == null ? null : String(r[0]),
-      bandeira:  r[1] == null ? null : String(r[1]),
-      codfilial: normalizeCodfilial(r[2]),
+      regional:  txtNull(at(r, iRegional)),
+      bandeira:  txtNull(at(r, iBandeira)),
+      codfilial: normalizeCodfilial(at(r, iCodfilial)),
       chapa,
       nome,
-      funcao:    r[5] == null ? null : String(r[5]),
-      secao:     r[6] == null ? null : String(r[6]),
+      funcao:    txtNull(at(r, iFuncao)),
+      secao:     txtNull(at(r, iSecao)),
       tipo,
       dataOcorrencia,
-      codsituacao: r[9] == null ? null : String(r[9]),
+      codsituacao: txtNull(at(r, iSit)),
     };
 
     const parsed = InconsistRowSchema.safeParse(row);

@@ -22,6 +22,7 @@ export function ImportarInconsistDialog() {
     start(async () => {
       try {
         const r = await importarInconsist(fd);
+        if (r.erro) { toast.error(r.erro); return; }
         setResultado(r);
         toast.success(`Importado: ${r.inserted} linhas`);
         router.refresh();

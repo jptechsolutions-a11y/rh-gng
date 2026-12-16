@@ -16,15 +16,27 @@ import { fetchInconsistRows } from '@/lib/indicadores/inconsist-db';
 export type ImportarInconsistResult = {
   inserted: number;
   warnings: Array<{ linha?: number; chapa?: string; motivo: string }>;
+  /** Preenchido quando o arquivo não pôde ser importado (em produção o Next esconde a mensagem de erros lançados). */
+  erro?: string;
 };
 
 export async function importarInconsist(formData: FormData): Promise<ImportarInconsistResult> {
+  try {
+    return await importarInconsistInterno(formData);
+  } catch (e) {
+    console.error('[inconsist] falha ao importar', e);
+    return { inserted: 0, warnings: [], erro: e instanceof Error ? e.message : 'Falha ao importar o arquivo' };
+  }
+}
+
+async function importarInconsistInterno(formData: FormData): Promise<ImportarInconsistResult> {
   const s = await requireSession('admin');
   const file = formData.get('arquivo');
   if (!(file instanceof File)) throw new Error('Arquivo ausente');
   const buf = Buffer.from(await file.arrayBuffer());
   const wb = XLSX.read(buf, { type: 'buffer' });
   const { rows, warnings } = parseInconsistWorkbook(wb);
+  if (rows.length === 0) throw new Error('Nenhuma linha válida no arquivo (confira as colunas CODFILIAL, CHAPA, NOME e TIPO).');
 
   const codigos = [...new Set(rows.map((r) => r.codfilial))];
   const filiaisDb = codigos.length

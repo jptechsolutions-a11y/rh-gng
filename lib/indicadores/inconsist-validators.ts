@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export const INCONSIST_HEADER = [
-  'REGIONAL', 'BANDEIRA', 'CODFILIAL', 'CHAPA', 'NOME',
-  'FUNCAO', 'DESC_SECAO', 'TIPO', 'DATA', 'CODSITUACAO', 'TOTAL GERAL',
-] as const;
+/** Colunas que a planilha precisa ter (em qualquer posição). Colunas a mais (ex.: DATAADMISSAO) são ignoradas. */
+export const INCONSIST_HEADER_OBRIGATORIO = ['CODFILIAL', 'CHAPA', 'NOME', 'TIPO'] as const;
+/** Colunas lidas quando existirem. */
+export const INCONSIST_HEADER_OPCIONAL = ['REGIONAL', 'BANDEIRA', 'FUNCAO', 'DESC_SECAO', 'DATA', 'CODSITUACAO'] as const;
 
 export const InconsistRowSchema = z.object({
   regional:  z.string().nullable(),

@@ -57,12 +57,22 @@ export function IcCorrida({
   onSelect,
   semanaLabel,
   metrica,
+  titulo,
+  dica,
+  rotuloQuadro = 'quadro',
+  rotuloPend = 'pendências',
 }: {
   metrica: MetricaIc;
   raias: Raia[];
   selecionado: string | null;
   onSelect: (nome: string) => void;
   semanaLabel: string;
+  /** Título do cartão (padrão: corrida de regularização do IC) */
+  titulo?: string;
+  dica?: string;
+  /** Como chamar o denominador do % ("quadro" no IC, "time" na corrida de gestores) */
+  rotuloQuadro?: string;
+  rotuloPend?: string;
 }) {
   // Ordena por pendências (menos = melhor); empate divide a posição.
   const ordenadas = useMemo(() => {
@@ -113,9 +123,9 @@ export function IcCorrida({
       `}</style>
       <div className="p-5 pb-3">
         <SectionHeader
-          label={`Corrida de regularização · ${semanaLabel}`}
+          label={titulo ?? `Corrida de regularização · ${semanaLabel}`}
           icon={Trophy}
-          action={<span className="hidden sm:inline text-[11px] text-conecta-muted">Menos pendências (no total ou no % do quadro) = mais perto da chegada · clique numa raia para filtrar</span>}
+          action={<span className="hidden sm:inline text-[11px] text-conecta-muted">{dica ?? `Menos pendências (no total ou no % do quadro) = mais perto da chegada · clique numa raia para filtrar`}</span>}
         />
       </div>
 
@@ -135,7 +145,7 @@ export function IcCorrida({
               type="button"
               onClick={() => onSelect(r.chave)}
               aria-pressed={ativo}
-              title={`${r.titulo} — ${r.sub} · ${r.pend} pendências ÷ quadro ${r.quadro} = ${fmtPct(r.pct)} · ${ESTADO_LABEL[estado]}`}
+              title={`${r.titulo} — ${r.sub} · ${r.pend} ${rotuloPend} ÷ ${rotuloQuadro} ${r.quadro} = ${fmtPct(r.pct)} · ${ESTADO_LABEL[estado]}`}
               className={`group flex w-full items-stretch gap-3 rounded-xl text-left transition ${dim ? 'opacity-45' : ''} ${ativo ? 'ring-2 ring-conecta-accent/70 ring-offset-2' : ''}`}
             >
               {/* Placar */}
@@ -147,7 +157,7 @@ export function IcCorrida({
                   <div className="flex items-center gap-1.5">
                     <span className="font-display text-lg font-extrabold tabular-nums" style={{ color: cor }}>{metrica === 'pct' ? fmtPct(r.pct) : r.pend}</span>
                     <span className="text-[10px] text-conecta-muted tabular-nums">
-                      {metrica === 'pct' ? `${r.pend} pend. · quadro ${r.quadro}` : `pendências · ${fmtPct(r.pct)} (pend. ÷ quadro)`}
+                      {metrica === 'pct' ? `${r.pend} pend. · ${rotuloQuadro} ${r.quadro}` : `${rotuloPend} · ${fmtPct(r.pct)} (pend. ÷ ${rotuloQuadro})`}
                     </span>
                     {zerou && (
                       <span className="rounded-full bg-emerald-100 border border-emerald-300 text-emerald-700 px-1.5 py-px text-[9px] font-display font-bold uppercase tracking-wide">

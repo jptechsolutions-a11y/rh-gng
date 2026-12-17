@@ -9,7 +9,6 @@ import { CardsResumoCursos } from './CardsResumo';
 import { RoscaTop5Cursos } from './RoscaTop5';
 import { TabelaResumoFilialCursos } from './TabelaResumoFilial';
 import { TabelaDetalhadoCursos } from './TabelaDetalhado';
-import { ImportarCursosDialog } from './ImportarCursosDialog';
 import { SubTabs } from '@/components/ui/sub-tabs';
 
 export function CursosView({ dados, podeImportar, multiFilial }: { dados: DadosCursos; podeImportar: boolean; multiFilial: boolean }) {
@@ -164,10 +163,12 @@ export function CursosView({ dados, podeImportar, multiFilial }: { dados: DadosC
             Visão geral
           </h2>
           <p className="text-[13px] text-conecta-muted mt-0.5">
-            {ts ? `Última atualização: ${ts}${dados.meta?.atualizadoPorNome ? ` por ${dados.meta.atualizadoPorNome}` : ''}` : 'Sem dados importados.'}
+            {ts ? `Última atualização: ${ts}${dados.meta?.atualizadoPorNome ? ` por ${dados.meta.atualizadoPorNome}` : ''}` : 'Sem dados — importe a semana no Ranking IC.'}
           </p>
         </div>
-        {podeImportar && <ImportarCursosDialog />}
+        <p className="text-[11px] text-conecta-muted max-w-xs sm:text-right">
+          Atualizado automaticamente a cada importação do <strong>Ranking IC</strong> (categoria &ldquo;Cursos obrigatórios pendentes&rdquo;).
+        </p>
       </div>
 
       <SubTabs

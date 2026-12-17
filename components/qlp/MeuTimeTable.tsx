@@ -24,6 +24,8 @@ export interface TimeColab {
   bhValor: number;
   cursosPendentes: number;
   feriadosPendentes: number;
+  /** 1 = subordinado direto; 2+ = indireto (time do time) */
+  nivelHierarquia?: number;
 }
 
 type Ordenar = 'nome' | 'funcao' | 'inconsist' | 'bh' | 'cursos' | 'feriados';
@@ -39,6 +41,10 @@ export function MeuTimeTable({ time }: { time: TimeColab[] }) {
   const [tierFiltro, setTierFiltro] = useState('');
   const [filialFiltro, setFilialFiltro] = useState('');
   const [ordenar, setOrdenar] = useState<Ordenar>('nome');
+  const [somenteDiretos, setSomenteDiretos] = useState(false);
+
+  const qtdDiretos = useMemo(() => time.filter((c) => (c.nivelHierarquia ?? 1) === 1).length, [time]);
+  const temIndiretos = qtdDiretos < time.length;
 
   const funcoes = useMemo(() => Array.from(new Set(time.map((c) => c.funcao))).sort(), [time]);
   const tiers = useMemo(() => Array.from(new Set(time.map((c) => c.tier).filter(Boolean) as string[])).sort(), [time]);
@@ -47,6 +53,7 @@ export function MeuTimeTable({ time }: { time: TimeColab[] }) {
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
     const arr = time.filter((c) => {
+      if (somenteDiretos && (c.nivelHierarquia ?? 1) !== 1) return false;
       if (funcaoFiltro && c.funcao !== funcaoFiltro) return false;
       if (tierFiltro && c.tier !== tierFiltro) return false;
       if (filialFiltro && c.filialCodigo !== filialFiltro) return false;
@@ -68,12 +75,12 @@ export function MeuTimeTable({ time }: { time: TimeColab[] }) {
       }
     });
     return arr;
-  }, [time, busca, funcaoFiltro, tierFiltro, filialFiltro, ordenar]);
+  }, [time, busca, funcaoFiltro, tierFiltro, filialFiltro, ordenar, somenteDiretos]);
 
-  const temFiltro = busca || funcaoFiltro || tierFiltro || filialFiltro;
+  const temFiltro = busca || funcaoFiltro || tierFiltro || filialFiltro || somenteDiretos;
 
   function limpar() {
-    setBusca(''); setFuncaoFiltro(''); setTierFiltro(''); setFilialFiltro(''); setOrdenar('nome');
+    setBusca(''); setFuncaoFiltro(''); setTierFiltro(''); setFilialFiltro(''); setOrdenar('nome'); setSomenteDiretos(false);
   }
 
   if (time.length === 0) {
@@ -117,6 +124,18 @@ export function MeuTimeTable({ time }: { time: TimeColab[] }) {
             Filtros
           </span>
         </div>
+        {temIndiretos && (
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-conecta-primary/15 bg-white px-3 py-2 text-sm font-display font-semibold text-conecta-primary select-none hover:border-conecta-accent/50">
+            <input
+              type="checkbox"
+              checked={somenteDiretos}
+              onChange={(e) => setSomenteDiretos(e.target.checked)}
+              className="h-4 w-4 accent-[#E8621A]"
+            />
+            Somente diretos
+            <span className="text-[11px] font-normal text-conecta-muted">({qtdDiretos} de {time.length})</span>
+          </label>
+        )}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative sm:col-span-2 lg:col-span-4">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-conecta-accent pointer-events-none" />
@@ -188,7 +207,14 @@ export function MeuTimeTable({ time }: { time: TimeColab[] }) {
                     >
                       {c.nome}
                     </Link>
-                    <div className="font-mono text-[11px] text-conecta-primary/60 mt-0.5">{c.chapa}</div>
+                    <div className="font-mono text-[11px] text-conecta-primary/60 mt-0.5">
+                      {c.chapa}
+                      {temIndiretos && (
+                        <span className={`ml-2 font-display text-[9px] font-bold uppercase tracking-wide px-1.5 py-px rounded ${(c.nivelHierarquia ?? 1) === 1 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                          {(c.nivelHierarquia ?? 1) === 1 ? 'direto' : 'indireto'}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="text-conecta-muted">{c.funcao}</td>
                   <td>

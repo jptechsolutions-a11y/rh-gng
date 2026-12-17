@@ -80,6 +80,7 @@ export const QLP_NAV_BASE: NavItem[] = [
   { href: '/qlp',             label: 'Visão geral', icon: LayoutDashboard },
   { href: '/qlp/quadro',      label: 'Quadro',      icon: Users },
   { href: '/qlp/gestores',    label: 'Gestores',    icon: UsersRound },
+  { href: '/qlp/ranking',     label: 'Ranking',     icon: Trophy },
   { href: '/qlp/organograma', label: 'Organograma', icon: Network },
   { href: '/qlp/indicadores', label: 'Indicadores', icon: BarChart3 },
 ];

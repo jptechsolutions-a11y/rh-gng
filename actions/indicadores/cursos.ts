@@ -1,7 +1,7 @@
 'use server';
 
 import { db, schema } from '@/db/client';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
 import { requireSession, getFiliaisVisiveis, getFiliaisRanking } from '@/lib/auth/session';
 import { revalidatePath } from 'next/cache';
@@ -120,8 +120,16 @@ export async function getDadosCursos(): Promise<DadosCursos> {
     .leftJoin(schema.admins, eq(schema.cursosMeta.atualizadoPor, schema.admins.id))
     .where(eq(schema.cursosMeta.id, 'singleton'));
 
+  // Os cursos vêm da importação semanal do IC: mostra de qual semana.
+  const [icUltima] = await db
+    .select({ semanaRef: schema.icImports.semanaRef })
+    .from(schema.icImports)
+    .where(eq(schema.icImports.concluida, true))
+    .orderBy(desc(schema.icImports.semanaRef))
+    .limit(1);
+  const fonteIc = icUltima ? `IC · semana de ${icUltima.semanaRef.split('-').reverse().join('/')}` : null;
   const meta = metaRow[0]
-    ? { ultimaAtualizacao: metaRow[0].ts.toISOString(), atualizadoPorNome: metaRow[0].nome }
+    ? { ultimaAtualizacao: metaRow[0].ts.toISOString(), atualizadoPorNome: metaRow[0].nome ?? fonteIc }
     : null;
 
   const detalhado = montarDetalhadoCursos(atualDet, anteriorDet);

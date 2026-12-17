@@ -93,7 +93,7 @@ export default async function GestoresPage() {
       bhValor: o?.bhValor ?? 0,
       cursosPendentes: cursos,
       feriadosPendentes: feriados,
-      totalOcorrencias: inconsist + cursos + feriados + (bhHoras !== 0 ? 1 : 0),
+      totalOcorrencias: inconsist + cursos + feriados + (o?.bhColaboradores ?? 0),
     };
   });
 

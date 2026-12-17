@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { db, schema } from '@/db/client';
 import { requireSession } from '@/lib/auth/session';
+import { sincronizarCursosComIc } from '@/lib/ic/sincronizar-cursos';
 import type { IcHeadcountInput, IcPendenciaInput } from '@/lib/ic/tipos';
 
 const MAX_LOTE = 1000;
@@ -71,8 +72,15 @@ export async function concluirImportIc(importId: string, headcount: IcHeadcountI
   await db
     .delete(schema.icImports)
     .where(and(eq(schema.icImports.semanaRef, imp.semanaRef), ne(schema.icImports.id, importId)));
+  // Cursos obrigatórios de Indicadores passam a vir daqui (uma única importação). Se falhar, o IC já está salvo.
+  try {
+    await sincronizarCursosComIc();
+  } catch (e) {
+    console.error('[ic] falha ao sincronizar cursos obrigatórios', e);
+  }
   revalidatePath('/ic');
   revalidatePath('/ic/importar');
+  revalidatePath('/indicadores');
 }
 
 export async function descartarImportIc(importId: string): Promise<void> {

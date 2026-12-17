@@ -211,6 +211,8 @@ export interface OcorrenciasPorLider {
   inconsistencias: number;
   bhHoras: number;
   bhValor: number;
+  /** colaboradores do time com banco de horas de 30h ou mais (cada um conta 1 ocorrência) */
+  bhColaboradores: number;
   cursosPendentes: number;
   feriadosPendentes: number;
   totalTime: number;
@@ -224,6 +226,7 @@ export async function getOcorrenciasPorLideres(liderIds: string[]): Promise<Map<
     inconsistencias: number;
     bh_horas: number;
     bh_valor: number;
+    bh_colaboradores: number;
     cursos_pendentes: number;
     feriados_pendentes: number;
     total_time: number;
@@ -246,6 +249,7 @@ export async function getOcorrenciasPorLideres(liderIds: string[]): Promise<Map<
       coalesce(sum((SELECT count(*) FROM inconsist_snapshot s WHERE s.chapa = t.chapa)), 0)::int AS inconsistencias,
       coalesce(sum((SELECT sum(horas_decimal) FROM bh_snapshot_atual s WHERE s.chapa = t.chapa)), 0)::numeric AS bh_horas,
       coalesce(sum((SELECT sum(valor_pgto)   FROM bh_snapshot_atual s WHERE s.chapa = t.chapa)), 0)::numeric AS bh_valor,
+      count(DISTINCT t.chapa) FILTER (WHERE EXISTS (SELECT 1 FROM bh_snapshot_atual s WHERE s.chapa = t.chapa AND s.horas_decimal >= 30))::int AS bh_colaboradores,
       coalesce(sum((SELECT count(*) FROM cursos_snapshot_atual s WHERE s.chapa = t.chapa AND s.pendencia IS NOT NULL)), 0)::int AS cursos_pendentes,
       coalesce(sum((SELECT count(*) FROM feriados_snapshot s WHERE s.chapa = t.chapa AND s.pendencia IS NOT NULL)), 0)::int AS feriados_pendentes
     FROM team t
@@ -258,6 +262,7 @@ export async function getOcorrenciasPorLideres(liderIds: string[]): Promise<Map<
     inconsistencias: number;
     bh_horas: number;
     bh_valor: number;
+    bh_colaboradores: number;
     cursos_pendentes: number;
     feriados_pendentes: number;
     total_time: number;
@@ -267,6 +272,7 @@ export async function getOcorrenciasPorLideres(liderIds: string[]): Promise<Map<
       inconsistencias: Number(r.inconsistencias ?? 0),
       bhHoras: Number(r.bh_horas ?? 0),
       bhValor: Number(r.bh_valor ?? 0),
+      bhColaboradores: Number(r.bh_colaboradores ?? 0),
       cursosPendentes: Number(r.cursos_pendentes ?? 0),
       feriadosPendentes: Number(r.feriados_pendentes ?? 0),
       totalTime: Number(r.total_time ?? 0),
